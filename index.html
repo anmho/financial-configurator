@@ -400,6 +400,11 @@
       .tax-settings summary {cursor:pointer; color:var(--accent)}
       .tax-settings details {max-width:65ch}
       #vehicleTaxRow:not([hidden]) {display:grid;gap:5px;margin-top:12px}
+      .ledger-detail {border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+      .ledger-detail dl>div,.annual label,.ledger-detail label,.annual strong {display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0}
+      .ledger-detail dl {margin:8px 0}.ledger-detail dd {margin:0;font-variant-numeric:tabular-nums}
+      .ledger-detail input,.annual input {width:7em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px;text-align:right}
+      .annual p,.ledger-detail p,.ledger-detail small {color:var(--muted);font-size:14px}.annual summary,.ledger-detail summary {cursor:pointer;color:var(--accent);padding:8px 0}
     </style>
   </head>
   <body>
@@ -464,7 +469,7 @@
             <label id="vehicleTaxRow" hidden>Vehicle price subject to separately payable sales tax ($)
               <input id="vehicleBase" type="number" min="0" step="0.01" placeholder="0 if financed in quote">
             </label>
-          </section>
+          <div class="ledger-detail"><h3>Car cost breakdown</h3><dl id="carTotals"></dl><details><summary>Itemize the monthly quote</summary><p>Enter the portions already included in this quote. The remainder stays bundled. Each scenario keeps its own split while this page is open.</p><label>Loan payment ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Loan payment"></label><label>Insurance ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Insurance"></label><label>Gas ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Gas"></label><label>Maintenance and repairs ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Maintenance and repairs"></label><label>Registration and parking ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Registration and parking"></label></details><small id="carNote"></small></div></section>
 
           <!-- HOUSING -->
           <section class="group" aria-labelledby="g-housing">
@@ -487,7 +492,7 @@
                 <span class="text"><span class="name">Chorus #1402 — split</span><br /><span class="note">Incl. parking + est. half utilities · deposit TBD</span></span>
                 <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $4,100/mo</span></span></label>
             </div>
-          </section>
+          <div class="ledger-detail"><h3>Housing cost breakdown</h3><dl id="housingTotals"></dl><details><summary>Itemize the monthly quote</summary><p>Enter the portions already included in this quote. The remainder stays bundled. Each scenario keeps its own split while this page is open.</p><label>Rent ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Rent"></label><label>Parking or garage ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Parking or garage"></label><label>Utilities ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Utilities"></label><label>Renters insurance ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Renters insurance"></label></details><small id="housingNote"></small></div></section>
 
           <!-- TIKKA -->
           <section class="group" aria-labelledby="g-tikka">
@@ -558,6 +563,7 @@
             </div>
           </section>
 
+<section class="group annual"><div class="group-head"><h2>Other annual spending</h2><span class="pick-note">USD / year</span></div><p>Starting amounts are November 2026 Copilot budgets × 12. Enter only the spending beyond your scenario choices and fun money.</p><label>Groceries<input aria-label="Groceries, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><label>Gym<input aria-label="Gym, dollars per year" type="number" min="0" step="1" data-annual value="360"></label><label>Personal Care · personal care<input aria-label="Personal Care · personal care, dollars per year" type="number" min="0" step="1" data-annual value="720"></label><label>Cloud Providers and SaaS<input aria-label="Cloud Providers and SaaS, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><label>Subscriptions<input aria-label="Subscriptions, dollars per year" type="number" min="0" step="1" data-annual value="600"></label><label>Loan Repayment · other loans<input aria-label="Loan Repayment · other loans, dollars per year" type="number" min="0" step="1" data-annual value="600"></label><label>Transport · outside car scenario<input aria-label="Transport · outside car scenario, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><label>Clothing<input aria-label="Clothing, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><details><summary>Potentially overlapping budgets</summary><p>These start at zero. Add only amounts outside your car, events and discretionary budgets.</p><label>Gas · Copilot $4,800/yr<input aria-label="Gas · Copilot $4,800/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Flexible Spending · Copilot $12,000/yr<input aria-label="Flexible Spending · Copilot $12,000/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Restaurants · Copilot $3,600/yr<input aria-label="Restaurants · Copilot $3,600/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Drinks · Copilot $1,200/yr<input aria-label="Drinks · Copilot $1,200/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Shops · Copilot $2,400/yr<input aria-label="Shops · Copilot $2,400/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Entertainment · Copilot $4,800/yr<input aria-label="Entertainment · Copilot $4,800/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label></details><strong>Annual total <output id="annualTotal"></output></strong></section>
           <!-- DISCRETIONARY -->
           <section class="group disc" aria-labelledby="g-disc">
             <div class="group-head"><h2 id="g-disc">Discretionary spending</h2><span class="pick-note">Monthly · fun money</span></div>
@@ -612,6 +618,7 @@
             <div class="stat-row"><span class="k">Estimated sales tax added (included below)</span><span class="v" id="addedTax"></span></div>
             <div class="stat-row"><span class="k">One-time cash</span><span class="v" id="statOneTime">—</span></div>
             <div class="stat-row"><span class="k">Monthly — categories</span><span class="v" id="statCatMonthly">—</span></div>
+            <div class="stat-row"><span class="k">Annual budgets ÷ 12</span><span class="v" id="annualMonthly"></span></div>
             <div class="stat-row"><span class="k">Monthly — discretionary</span><span class="v" id="statDisc">—</span></div>
             <div class="stat-row"><span class="k">Monthly recurring total</span><span class="v" id="statMonthly">—</span></div>
             <div class="stat-row"><span class="k">Year-1 spend</span><span class="v" id="statYear1">—</span></div>
@@ -766,6 +773,54 @@
           }
         }
 
+        var splitAmounts = new Map();
+        function renderCosts(group) {
+          var selected = document.querySelector('input[name="' + group + '"]:checked');
+          if (!selected) return;
+          var quote = Number(selected.dataset.mo);
+          var remaining = quote;
+          var lines = [];
+          document.querySelectorAll('[data-split="' + group + '"]').forEach(function (field) {
+            var key = selected.value + field.dataset.label;
+            var value = Math.min(remaining, splitAmounts.get(key) || 0);
+            if (document.activeElement !== field) field.value = value || "";
+            if (value) lines.push([field.dataset.label + " / mo", value]);
+            remaining -= value;
+          });
+          var upfront = Number(selected.dataset.one);
+          var tax = purchaseTax(selected);
+          lines.push(["Unitemized quote / mo", remaining], ["Recurring / year", quote * 12],
+            ["Upfront before added tax", upfront], ["Sales tax added", tax],
+            ["First-year cash cost", quote * 12 + upfront + tax]);
+          var list = document.getElementById(group + "Totals");
+          list.replaceChildren();
+          lines.forEach(function (line) {
+            var pair = document.createElement("div");
+            var label = document.createElement("dt");
+            var amount = document.createElement("dd");
+            label.textContent = line[0];
+            amount.textContent = fmt(line[1]);
+            pair.append(label, amount);
+            list.append(pair);
+          });
+          document.getElementById(group + "Note").textContent = selected.dataset.label.includes("deposit TBD")
+            ? "Deposit unknown and excluded from first-year cash." : "";
+        }
+        document.querySelectorAll("[data-split]").forEach(function (field) {
+          field.addEventListener("input", function () {
+            var selected = document.querySelector('input[name="' + field.dataset.split + '"]:checked');
+            var available = Number(selected.dataset.mo);
+            document.querySelectorAll('[data-split="' + field.dataset.split + '"]').forEach(function (other) {
+              if (other !== field) available -= splitAmounts.get(selected.value + other.dataset.label) || 0;
+            });
+            var value = Math.max(0, Math.min(available, field.valueAsNumber || 0));
+            if (field.value && Number(field.value) !== value) field.value = value;
+            splitAmounts.set(selected.value + field.dataset.label, value);
+            renderCosts(field.dataset.split);
+          });
+        });
+        var annualFields = Array.from(document.querySelectorAll("[data-annual]"));
+        annualFields.forEach(function (field) { field.addEventListener("input", recalc); });
         function recalc() {
           var rate = getRate();
           var disc = getDisc();
@@ -776,7 +831,14 @@
           });
           var t = collect();
           document.getElementById("addedTax").textContent = fmt(t.tax);
-          var totalMo = t.mo + disc;
+          var annual = annualFields.reduce(function (sum, field) {
+            return sum + Math.max(0, field.valueAsNumber || 0);
+          }, 0);
+          document.getElementById("annualTotal").textContent = fmt(annual);
+          document.getElementById("annualMonthly").textContent = fmt(annual / 12) + "/mo";
+          renderCosts("car");
+          renderCosts("housing");
+          var totalMo = t.mo + disc + annual / 12;
           var year1Spend = totalMo * 12 + t.one;
           var steadySpend = totalMo * 12;
           var unbounded = rate >= 100;
