@@ -438,6 +438,24 @@
       </header>
       <section class="group priority" aria-labelledby="priorityTitle">
         <div class="group-head"><h2 id="priorityTitle">Your priorities</h2><span class="pick-note">Year 1</span></div>
+          <div class="savings">
+            <div class="row">
+              <label for="rateInput">Total savings target</label>
+              <span class="rate-box">
+                <input type="number" id="rateInput" min="0" max="100" step="1" value="50" inputmode="numeric" aria-label="Savings rate in percent" />
+                <span class="pct">%</span>
+              </span>
+            </div>
+            <input type="range" id="rateSlider" min="0" max="100" step="1" value="50" aria-label="Savings rate slider" />
+            <div class="hint">Target for combined cash and 401(k) savings, measured against the paycheck you receive after taxes and the 401(k) deduction.</div>
+            <div class="stat-row">Annual employee 401(k)<strong>$24,500</strong></div>
+            <div class="stat-row">Additional cash savings · Year 1<strong id="cashFirst"></strong></div>
+            <div class="stat-row">Additional cash savings · steady state<strong id="cashLater"></strong></div>
+            <div class="stat-row">Aggregate savings · Year 1<strong id="aggregateFirst"></strong></div>
+            <div class="stat-row">Aggregate savings · steady state<strong id="aggregateLater"></strong></div>
+            <div class="hint">Your 401(k) counts first. If it already covers the target, additional cash savings are $0.</div>
+            <div class="warn" id="rateWarn">A 100% total savings target requires the 401(k) contribution to cover annual spending.</div>
+          </div>
         <label for="priorityIncome">Annual take-home pay <strong id="priorityPay"></strong></label>
         <input id="priorityIncome" type="range" min="0" max="500000" step="1000" value="120000">
         <p id="prioritySummary" aria-live="polite"></p>
@@ -650,25 +668,6 @@
         <aside class="results" aria-label="Results">
           <h2>What it takes</h2>
           <p class="sub">Updates live as you pick.</p>
-
-          <div class="savings">
-            <div class="row">
-              <label for="rateInput">Total savings target</label>
-              <span class="rate-box">
-                <input type="number" id="rateInput" min="0" max="100" step="1" value="50" inputmode="numeric" aria-label="Savings rate in percent" />
-                <span class="pct">%</span>
-              </span>
-            </div>
-            <input type="range" id="rateSlider" min="0" max="100" step="1" value="50" aria-label="Savings rate slider" />
-            <div class="hint">Target for combined cash and 401(k) savings, measured against the paycheck you receive after taxes and the 401(k) deduction.</div>
-            <div class="stat-row">Annual employee 401(k)<strong>$24,500</strong></div>
-            <div class="stat-row">Additional cash savings · Year 1<strong id="cashFirst"></strong></div>
-            <div class="stat-row">Additional cash savings · steady state<strong id="cashLater"></strong></div>
-            <div class="stat-row">Aggregate savings · Year 1<strong id="aggregateFirst"></strong></div>
-            <div class="stat-row">Aggregate savings · steady state<strong id="aggregateLater"></strong></div>
-            <div class="hint">Your 401(k) counts first. If it already covers the target, additional cash savings are $0.</div>
-            <div class="warn" id="rateWarn">A 100% total savings target requires the 401(k) contribution to cover annual spending.</div>
-          </div>
 
           <div class="big-figure">
             <div class="k">Required post-tax income — Year 1</div>
