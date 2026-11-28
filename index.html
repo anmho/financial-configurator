@@ -413,6 +413,16 @@
       .mobile-bar #barGross {font-size:13px;font-weight:500;color:var(--muted)}
       .mobile-bar .row:last-child {border-top:1px solid var(--line);margin-top:5px;padding-top:4px}
       .mobile-bar .fitline {font-size:11px}
+      .priority {margin:18px 0}
+      .priority>label {display:flex;justify-content:space-between;font-weight:600}
+      #priorityIncome {width:100%;margin:12px 0 0;accent-color:var(--accent)}
+      #prioritySummary {margin:6px 0;font-weight:600}
+      .priority small {color:var(--muted)}
+      #priorityRows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 20px;margin-top:12px}
+      .priority-item {display:grid;grid-template-columns:3.6em 1fr auto;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:14px}
+      .priority-item select {font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px}
+      .priority-item small {display:block}
+      .priority-item [data-funded="true"] {color:var(--good);font-weight:600}
     </style>
   </head>
   <body>
@@ -423,6 +433,14 @@
         <p>Compare your choices and see the income you need to meet your savings goal.</p>
         <div class="headline-total"><span>Year 1 · required post-tax income</span><strong id="headlineIncome"></strong><small>per year after tax and 401(k)</small><b>Required pre-tax salary · <output id="heroGross"></output></b><small>Sales tax added to purchases · <output id="heroTax"></output></small></div>
       </header>
+      <section class="group priority" aria-labelledby="priorityTitle">
+        <div class="group-head"><h2 id="priorityTitle">Your priorities</h2><span class="pick-note">Year 1</span></div>
+        <label for="priorityIncome">Annual take-home pay <strong id="priorityPay"></strong></label>
+        <input id="priorityIncome" type="range" min="0" max="500000" step="1000" value="120000">
+        <p id="prioritySummary" aria-live="polite"></p>
+        <small>Set each category’s rank. If its full selection exceeds the remaining budget, it is skipped and the next category is considered.</small>
+        <div id="priorityRows"></div>
+      </section>
 
       <section class="tax-settings" aria-label="Regional tax settings">
         <label>Residence and spending region <select id="region"><option value="ca">Sunnyvale, CA · 9.75%</option><option value="wa">Bellevue, WA · 10.30%</option></select></label>
@@ -904,6 +922,78 @@
           }
           return high;
         }
+        var priorityOrder = [];
+        var incomeSlider = document.getElementById("priorityIncome");
+        // An annual allowance and its earmarked purchases share a spending bucket.
+        // Funding the second category uses only the part still uncovered.
+        function renderPriorities(rate, eventCategories) {
+          var groups = new Map();
+          function add(group, bucket, cost, kind) {
+            if (!(cost > 0)) return;
+            if (!groups.has(group)) groups.set(group, []);
+            groups.get(group).push({bucket, cost, kind});
+          }
+          var names = {housing:"Housing", car:"Car", health:"Health & appearance", events:"Events & gear", tikka:"Hobby equipment"};
+          Object.keys(names).forEach(function (key) {
+            document.querySelectorAll('input[name="' + key + '"]:checked').forEach(function (field) {
+              add(names[key], eventCategories[field.value] || field.value,
+                Number(field.dataset.one) + purchaseTax(field) + 12 * Number(field.dataset.mo), "purchase");
+            });
+          });
+          annualFields.forEach(function (field) {
+            var heading = field.parentElement.previousElementSibling;
+            while (heading && heading.tagName !== "H3") heading = heading.previousElementSibling;
+            add(heading.textContent, field.dataset.category, field.valueAsNumber, "allowance");
+          });
+          add("Flexible spending", "flexible", getDisc() * 12, "allowance");
+          groups.forEach(function (_, name) { if (!priorityOrder.includes(name)) priorityOrder.push(name); });
+          var active = priorityOrder.filter(name => groups.has(name));
+          var pay = Number(incomeSlider.value);
+          var budget = pay - Math.max(0, pay * rate / 100 - annual401k);
+          var spent = 0, funded = 0;
+          var ledger = new Map();
+          var rows = document.getElementById("priorityRows");
+          rows.replaceChildren();
+          active.forEach(function (name, index) {
+            var trial = new Map(ledger);
+            groups.get(name).forEach(function (item) {
+              var entry = Object.assign({purchase:0, allowance:0}, trial.get(item.bucket));
+              entry[item.kind] += item.cost;
+              trial.set(item.bucket, entry);
+            });
+            var total = Array.from(trial.values()).reduce((sum, e) => sum + Math.max(e.purchase, e.allowance), 0);
+            var cost = total - spent;
+            var fits = total <= budget + 0.000001;
+            if (fits) { ledger = trial; spent = total; funded++; }
+            var row = document.createElement("div");
+            row.className = "priority-item";
+            var rank = document.createElement("select");
+            rank.setAttribute("aria-label", "Rank for " + name);
+            active.forEach((_, i) => rank.add(new Option(i + 1, i)));
+            rank.value = index;
+            rank.onchange = function () {
+              var next = active.slice();
+              next.splice(index, 1);
+              next.splice(Number(rank.value), 0, name);
+              priorityOrder = next.concat(priorityOrder.filter(key => !active.includes(key)));
+              renderPriorities(rate, eventCategories);
+              rows.children[next.indexOf(name)].querySelector("select").focus();
+            };
+            var label = document.createElement("span");
+            label.textContent = name;
+            var price = document.createElement("small");
+            price.textContent = fmt(cost) + " additional";
+            label.append(price);
+            var status = document.createElement("span");
+            status.dataset.funded = fits;
+            status.textContent = fits ? "Fits" : "Skipped";
+            row.append(rank, label, status);
+            rows.append(row);
+          });
+          document.getElementById("priorityPay").textContent = fmt(pay);
+          document.getElementById("prioritySummary").textContent = funded + " of " + active.length + " categories fit · " + fmt(budget - spent) + " left after savings";
+        }
+        incomeSlider.addEventListener("input", recalc);
         function recalc() {
           var rate = getRate();
           var disc = getDisc();
@@ -925,6 +1015,7 @@
           // Existing one-time purchases consume the corresponding Year 1 allowance.
           var eventCategories = {"events-veld":"Entertainment", "events-illenium":"Entertainment",
             "events-projector":"Shops", "events-edc":"Travel"};
+          renderPriorities(rate, eventCategories);
           var purchases = {};
           document.querySelectorAll('input[name="events"]:checked').forEach(function (input) {
             var category = eventCategories[input.value];
