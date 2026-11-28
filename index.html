@@ -365,14 +365,44 @@
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
       }
+      /* Ledger masthead and ruled expense rows */
+      .wrap { max-width:1240px; padding-top:26px; }
+      header.intro { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:36px; background:#183e34; color:#fffaf0; padding:clamp(24px,4vw,54px); border-radius:5px; border-top:5px solid #c79b5f; }
+      header.intro h1 { grid-column:1; font-size:clamp(42px,6vw,78px); }
+      header.intro .eyebrow { color:#d8bf91; }
+      .eyebrow-mark { background:#d8bf91; box-shadow:none; border-radius:0; transform:rotate(45deg); }
+      header.intro p { grid-column:1; max-width:48ch; color:#cedcd1; }
+      .headline-total { grid-column:2; grid-row:1 / 4; align-self:center; border-left:1px solid #668479; padding:14px 0 14px 38px; display:grid; gap:4px; }
+      .headline-total span { color:#ead2a8; text-transform:uppercase; font-size:11px; letter-spacing:.12em; }
+      .headline-total strong { font:normal clamp(42px,5vw,70px)/1.15 Georgia,serif; letter-spacing:-.045em; font-variant-numeric:tabular-nums; }
+      .headline-total small { color:#cedcd1; }
+      .presets { display:flex; align-items:center; flex-wrap:wrap; gap:16px; padding:0 0 18px; border-bottom:1px solid var(--line); }
+      .preset-row { margin:0; }
+      .group { padding:18px clamp(12px,2vw,26px); border-radius:5px; }
+      .group-head h2 { font-size:26px; }
+      .options { gap:0; }
+      .opt { background:transparent; border:0; border-top:1px solid var(--line); border-radius:0; }
+      .opt:hover { background:var(--panel-2); transform:none; box-shadow:none; }
+      .opt:has(input:checked) { background:var(--accent-soft); }
+      .results { border-radius:5px; }
+      .preset-btn.active:hover { background:var(--accent); }
+      @media(max-width:900px) { .layout { grid-template-columns:minmax(0,1fr); } }
+      @media(max-width:660px) {
+        header.intro { grid-template-columns:1fr; }
+        .headline-total { grid-column:1; grid-row:auto; border-left:0; border-top:1px solid #668479; padding:16px 0 0; margin-top:18px; }
+        .presets { gap:8px; }
+        .options.two-col { grid-template-columns:1fr; }
+        .preset-btn { padding:8px 10px; }
+      }
     </style>
   </head>
   <body>
     <div class="wrap">
       <header class="intro">
-        <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Personal finance · scenario planner</div>
-        <h1>Build the plan, see the income it takes</h1>
-        <p>Pick one option per category — car, housing, the Tikka build — and toggle the extras. The panel translates your picks into the take-home pay required to cover them while still saving at your chosen rate.</p>
+        <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Personal ledger</div>
+        <h1>Your spending plan</h1>
+        <p>Compare your choices and see the income you need to meet your savings goal.</p>
+        <div class="headline-total"><span>Year 1 · required take-home</span><strong id="headlineIncome"></strong><small>per year after tax</small></div>
       </header>
 
       <section class="presets" aria-label="Presets">
@@ -705,6 +735,7 @@
           var reqY1 = unbounded ? Infinity : year1Spend / (1 - rate / 100);
           var reqSS = unbounded ? Infinity : steadySpend / (1 - rate / 100);
 
+          document.getElementById("headlineIncome").textContent = isFinite(reqY1) ? fmt(reqY1) : "∞";
           rateWarn.classList.toggle("show", unbounded);
 
           document.getElementById("reqYear1").textContent = isFinite(reqY1) ? fmt(reqY1) : "—";
