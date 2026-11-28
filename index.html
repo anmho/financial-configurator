@@ -405,6 +405,8 @@
       .ledger-detail dl {margin:8px 0}.ledger-detail dd {margin:0;font-variant-numeric:tabular-nums}
       .ledger-detail input,.annual input {width:7em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px;text-align:right}
       .annual p,.ledger-detail p,.ledger-detail small {color:var(--muted);font-size:14px}.annual summary,.ledger-detail summary {cursor:pointer;color:var(--accent);padding:8px 0}
+      .mobile-bar {display:block;padding-inline:max(16px,calc((100vw - 1184px)/2));}
+      .wrap {padding-bottom:calc(132px + env(safe-area-inset-bottom));}
     </style>
   </head>
   <body>
@@ -413,7 +415,7 @@
         <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Personal ledger</div>
         <h1>Your spending plan</h1>
         <p>Compare your choices and see the income you need to meet your savings goal.</p>
-        <div class="headline-total"><span>Year 1 · required post-tax income</span><strong id="headlineIncome"></strong><small>per year after tax</small><b>Required pre-tax salary · <output id="heroGross"></output></b><small>Sales tax added to purchases · <output id="heroTax"></output></small></div>
+        <div class="headline-total"><span>Year 1 · required post-tax income</span><strong id="headlineIncome"></strong><small>per year after tax and 401(k)</small><b>Required pre-tax salary · <output id="heroGross"></output></b><small>Sales tax added to purchases · <output id="heroTax"></output></small></div>
       </header>
 
       <section class="tax-settings" aria-label="Regional tax settings">
@@ -624,14 +626,18 @@
 
           <div class="savings">
             <div class="row">
-              <label for="rateInput">Savings rate</label>
+              <label for="rateInput">Cash savings rate</label>
               <span class="rate-box">
                 <input type="number" id="rateInput" min="0" max="100" step="1" value="50" inputmode="numeric" aria-label="Savings rate in percent" />
                 <span class="pct">%</span>
               </span>
             </div>
             <input type="range" id="rateSlider" min="0" max="100" step="1" value="50" aria-label="Savings rate slider" />
-            <div class="hint">Share of take-home you keep as savings. The rest has to cover this configuration.</div>
+            <div class="hint">Share of your paycheck saved after taxes and your traditional 401(k) contribution.</div>
+            <div class="stat-row">Annual employee 401(k)<strong>$24,500</strong></div>
+            <div class="stat-row">Aggregate savings · Year 1<strong id="aggregateFirst"></strong></div>
+            <div class="stat-row">Aggregate savings · steady state<strong id="aggregateLater"></strong></div>
+            <div class="hint">Includes cash savings and the 401(k) contribution as a share of take-home plus that contribution.</div>
             <div class="warn" id="rateWarn">At a 100% savings rate nothing is left to spend — the required income is unbounded.</div>
           </div>
 
@@ -687,10 +693,13 @@
       </div>
     </div>
 
-    <div class="mobile-bar" aria-hidden="true">
+    <div class="mobile-bar" aria-label="Year 1 income summary">
       <div class="row">
         <span class="k">Required post-tax income · Year 1</span>
         <span class="v mono" id="barReq">—</span>
+      </div>
+      <div class="row">
+        <span class="k">Required pre-tax salary · Year 1</span><strong class="v mono" id="barGross"></strong>
       </div>
       <div class="row">
         <span class="fitline" id="barFitCur">—</span>
@@ -866,22 +875,23 @@
             return sum + Math.max(0, upper - band[0]) * band[1];
           }, 0);
         }
+        var annual401k = 24500;
         function wageTaxes(wages) {
-          var caIncome = Math.max(0, wages - 5900);
+          var caIncome = Math.max(0, wages - annual401k - 5900);
           return {
-            federal: progressiveTax(wages - 16100, federalBands),
+            federal: progressiveTax(wages - annual401k - 16100, federalBands),
             state: region.value === "ca" ? progressiveTax(caIncome, californiaBands) + .01 * Math.max(0, caIncome - 1000000) : 0,
             payroll: .062 * Math.min(wages, 184500) + .0145 * wages + .009 * Math.max(0, wages - 200000)
           };
         }
         function grossSalary(net) {
           if (!Number.isFinite(net)) return Infinity;
-          var low = net;
-          var high = net * 3;
+          var low = net + annual401k;
+          var high = low * 3;
           for (var step = 0; step < 60; step++) {
             var wages = (low + high) / 2;
             var tax = wageTaxes(wages);
-            if (wages - tax.federal - tax.state - tax.payroll < net) low = wages;
+            if (wages - annual401k - tax.federal - tax.state - tax.payroll < net) low = wages;
             else high = wages;
           }
           return high;
@@ -924,6 +934,13 @@
 
           document.getElementById("headlineIncome").textContent = isFinite(reqY1) ? fmt(reqY1) : "∞";
           var gross = grossSalary(reqY1);
+          function aggregateSavings(net, spend) {
+            if (!Number.isFinite(net)) return "—";
+            return ((net - spend + annual401k) / (net + annual401k)).toLocaleString("en-US", {style:"percent", maximumFractionDigits:1});
+          }
+          document.getElementById("aggregateFirst").textContent = aggregateSavings(reqY1, year1Spend);
+          document.getElementById("aggregateLater").textContent = aggregateSavings(reqSS, steadySpend);
+          document.getElementById("barGross").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
           document.getElementById("heroGross").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
           var dollars = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
           document.getElementById("heroTax").textContent = dollars.format(t.tax);
