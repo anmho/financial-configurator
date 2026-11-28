@@ -394,6 +394,12 @@
         .options.two-col { grid-template-columns:1fr; }
         .preset-btn { padding:8px 10px; }
       }
+      .tax-settings {display:flex; align-items:baseline; flex-wrap:wrap; gap:16px; margin-top:20px}
+      .tax-settings label,#vehicleTaxRow {font-weight:600}
+      .tax-settings select,#vehicleBase {font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); padding:7px; border-radius:6px}
+      .tax-settings summary {cursor:pointer; color:var(--accent)}
+      .tax-settings details {max-width:65ch}
+      #vehicleTaxRow:not([hidden]) {display:grid;gap:5px;margin-top:12px}
     </style>
   </head>
   <body>
@@ -402,9 +408,18 @@
         <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Personal ledger</div>
         <h1>Your spending plan</h1>
         <p>Compare your choices and see the income you need to meet your savings goal.</p>
-        <div class="headline-total"><span>Year 1 · required take-home</span><strong id="headlineIncome"></strong><small>per year after tax</small></div>
+        <div class="headline-total"><span>Year 1 · required post-tax income</span><strong id="headlineIncome"></strong><small>per year after tax</small></div>
       </header>
 
+      <section class="tax-settings" aria-label="Regional tax settings">
+        <label>Purchase region <select id="region"><option value="ca">Sunnyvale, CA · 9.75%</option><option value="wa">Bellevue, WA · 10.30%</option></select></label>
+        <details><summary>Tax assumptions</summary>
+          <p>Q4 2026 estimates use the selected city’s standard retail rate on goods delivered there. Car upgrades are modeled as taxable parts. The Bellevue estimate also taxes tattoo services. Displayed purchase totals include estimated tax.</p>
+          <p>Rent, existing loans and dental treatment use the quoted payments. Travel, surgery abroad, event tickets and hotel fees use the listed amounts as final prices. Discretionary spending is a monthly budget including tax.</p>
+          <p>Vehicle quotes assume sales tax is already financed. If the dealer collects it separately, enter the taxable vehicle price below the selected vehicle. The estimate adds it to first-year cash costs.</p>
+          <p>Rates: <a href="https://cdtfa.ca.gov/taxes-and-fees/rates.aspx">California CDTFA</a> · <a href="https://dor.wa.gov/taxes-rates/sales-use-tax-rates/local-sales-use-tax">Washington DOR</a> · <a href="https://dor.wa.gov/taxes-rates/other-taxes/motor-vehicle-salesuse-tax">Washington vehicle tax</a>.</p>
+        </details>
+      </section>
       <section class="presets" aria-label="Presets">
         <span class="label">Presets</span>
         <div class="preset-row" id="presetRow">
@@ -446,6 +461,9 @@
                 <span class="text"><span class="name">M4 Competition — used</span><br /><span class="note">$30,000 down assumed</span></span>
                 <span class="costs mono"><span class="c1">$30,000</span><br /><span class="c2">once · $2,913/mo</span></span></label>
             </div>
+            <label id="vehicleTaxRow" hidden>Vehicle price subject to separately payable sales tax ($)
+              <input id="vehicleBase" type="number" min="0" step="0.01" placeholder="0 if financed in quote">
+            </label>
           </section>
 
           <!-- HOUSING -->
@@ -580,17 +598,18 @@
           </div>
 
           <div class="big-figure">
-            <div class="k">Required take-home — Year 1</div>
+            <div class="k">Required post-tax income — Year 1</div>
             <div class="v mono"><span id="reqYear1">—</span> <small>/ yr</small></div>
             <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqYear1Mo">—</span> / mo take-home</div>
           </div>
           <div class="big-figure" style="margin-top:14px;">
-            <div class="k">Required take-home — Steady state</div>
+            <div class="k">Required post-tax income — Steady state</div>
             <div class="v mono" style="font-size:26px;"><span id="reqSteady">—</span> <small>/ yr</small></div>
             <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqSteadyMo">—</span> / mo take-home</div>
           </div>
 
           <div class="stat-rows mono">
+            <div class="stat-row"><span class="k">Estimated sales tax added (included below)</span><span class="v" id="addedTax"></span></div>
             <div class="stat-row"><span class="k">One-time cash</span><span class="v" id="statOneTime">—</span></div>
             <div class="stat-row"><span class="k">Monthly — categories</span><span class="v" id="statCatMonthly">—</span></div>
             <div class="stat-row"><span class="k">Monthly — discretionary</span><span class="v" id="statDisc">—</span></div>
@@ -627,7 +646,7 @@
 
     <div class="mobile-bar" aria-hidden="true">
       <div class="row">
-        <span class="k">Required take-home · Year 1</span>
+        <span class="k">Required post-tax income · Year 1</span>
         <span class="v mono" id="barReq">—</span>
       </div>
       <div class="row">
@@ -683,8 +702,29 @@
           return d;
         }
 
+        var region = document.getElementById("region");
+        var vehicleBase = document.getElementById("vehicleBase");
+        function isVehicle(input) {
+          return input.value === "car-m4new" || input.value === "car-m4used";
+        }
+        function purchaseTax(input) {
+          var washington = region.value === "wa";
+          var rate = washington ? 0.103 : 0.0975;
+          var base = Number(input.dataset.one);
+          if (isVehicle(input)) {
+            if (!input.checked) return 0;
+            base = Math.max(0, vehicleBase.valueAsNumber || 0);
+            if (washington) rate += 0.005;
+          } else {
+            var taxable = input.name === "tikka" || ["car-refresh", "car-fullmod", "events-projector"].includes(input.value)
+              || (washington && input.value === "health-tattoo");
+            if (!taxable) return 0;
+          }
+          return Math.round(base * rate * 100) / 100;
+        }
+
         function collect() {
-          var one = 0, mo = 0, picks = [];
+          var one = 0, mo = 0, tax = 0, picks = [];
           CATS.forEach(function (cat) {
             var inputs = Array.prototype.slice.call(document.querySelectorAll('input[name="' + cat.name + '"]:checked'));
             if (!inputs.length) {
@@ -693,13 +733,15 @@
             }
             var names = [];
             inputs.forEach(function (inp) {
-              one += parseFloat(inp.getAttribute("data-one")) || 0;
+              var itemTax = purchaseTax(inp);
+              tax += itemTax;
+              one += Number(inp.dataset.one) + itemTax;
               mo += parseFloat(inp.getAttribute("data-mo")) || 0;
               names.push(inp.getAttribute("data-label"));
             });
             picks.push({ cat: cat.label, names: names, one: 0, mo: 0, empty: false });
           });
-          return { one: one, mo: mo, picks: picks };
+          return { one: one, mo: mo, tax: tax, picks: picks };
         }
 
         function setVerdict(el, required, bench) {
@@ -727,7 +769,13 @@
         function recalc() {
           var rate = getRate();
           var disc = getDisc();
+          var selectedCar = document.querySelector('input[name="car"]:checked');
+          document.getElementById("vehicleTaxRow").hidden = !selectedCar || !isVehicle(selectedCar);
+          document.querySelectorAll(".opt input").forEach(function (input) {
+            input.closest(".opt").querySelector(".c1").textContent = fmt(Number(input.dataset.one) + purchaseTax(input));
+          });
           var t = collect();
+          document.getElementById("addedTax").textContent = fmt(t.tax);
           var totalMo = t.mo + disc;
           var year1Spend = totalMo * 12 + t.one;
           var steadySpend = totalMo * 12;
@@ -838,6 +886,8 @@
           recalc();
         });
 
+        region.addEventListener("change", recalc);
+        vehicleBase.addEventListener("input", recalc);
         applyPreset("sensible");
       })();
     </script>
