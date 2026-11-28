@@ -417,7 +417,7 @@
       </header>
 
       <section class="tax-settings" aria-label="Regional tax settings">
-        <label>Purchase region <select id="region"><option value="ca">Sunnyvale, CA · 9.75%</option><option value="wa">Bellevue, WA · 10.30%</option></select></label>
+        <label>Residence and spending region <select id="region"><option value="ca">Sunnyvale, CA · 9.75%</option><option value="wa">Bellevue, WA · 10.30%</option></select></label>
         <details><summary>Tax assumptions</summary>
           <p>Q4 2026 estimates use the selected city’s standard retail rate on goods delivered there. Car upgrades are modeled as taxable parts. The Bellevue estimate also taxes tattoo services. Displayed purchase totals include estimated tax.</p>
           <p>Rent, existing loans and dental treatment use the quoted payments. Travel, surgery abroad, event tickets and hotel fees use the listed amounts as final prices. Discretionary spending is a monthly budget including tax.</p>
@@ -466,7 +466,7 @@
                 <span class="text"><span class="name">M4 Competition — used</span><br /><span class="note">$30,000 down assumed</span></span>
                 <span class="costs mono"><span class="c1">$30,000</span><br /><span class="c2">once · $2,913/mo</span></span></label>
             </div>
-            <label id="vehicleTaxRow" hidden>Vehicle price subject to separately payable sales tax ($)
+            <label id="vehicleTaxRow" hidden>Irvine, Orange County · 7.75% vehicle tax. Taxable vehicle price if tax is paid upfront ($)
               <input id="vehicleBase" type="number" min="0" step="0.01" placeholder="0 if financed in quote">
             </label>
           <div class="ledger-detail"><h3>Car cost breakdown</h3><dl id="carTotals"></dl><details><summary>Itemize the monthly quote</summary><p>Enter the portions already included in this quote. The remainder stays bundled. Each scenario keeps its own split while this page is open.</p><label>Loan payment ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Loan payment"></label><label>Insurance ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Insurance"></label><label>Gas ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Gas"></label><label>Maintenance and repairs ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Maintenance and repairs"></label><label>Registration and parking ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Registration and parking"></label></details><small id="carNote"></small></div></section>
@@ -614,6 +614,12 @@
             <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqSteadyMo">—</span> / mo take-home</div>
           </div>
 
+          <section><h3>Estimated gross salary</h3>
+            <div class="stat-row">Year 1 <strong id="grossFirst"></strong></div>
+            <div class="stat-row">Steady state <strong id="grossLater"></strong></div>
+            <p class="sub" id="taxDetail"></p>
+            <small>2026 single W-2 filer, standard deductions, federal and state income tax plus employee Social Security and Medicare. Excludes credits, state payroll programs and benefit deductions.</small>
+          </section>
           <div class="stat-rows mono">
             <div class="stat-row"><span class="k">Estimated sales tax added (included below)</span><span class="v" id="addedTax"></span></div>
             <div class="stat-row"><span class="k">One-time cash</span><span class="v" id="statOneTime">—</span></div>
@@ -721,7 +727,7 @@
           if (isVehicle(input)) {
             if (!input.checked) return 0;
             base = Math.max(0, vehicleBase.valueAsNumber || 0);
-            if (washington) rate += 0.005;
+            rate = 0.0775; // Assumed Irvine registration, independent of residence.
           } else {
             var taxable = input.name === "tikka" || ["car-refresh", "car-fullmod", "events-projector"].includes(input.value)
               || (washington && input.value === "health-tattoo");
@@ -821,6 +827,35 @@
         });
         var annualFields = Array.from(document.querySelectorAll("[data-annual]"));
         annualFields.forEach(function (field) { field.addEventListener("input", recalc); });
+        var federalBands = [[0,.10],[12400,.12],[50400,.22],[105700,.24],[201775,.32],[256225,.35],[640600,.37]];
+        var californiaBands = [[0,.01],[11456,.02],[27157,.04],[42861,.06],[59498,.08],[75197,.093],[384109,.103],[460927,.113],[768213,.123]];
+        function progressiveTax(income, bands) {
+          return bands.reduce(function (sum, band, index) {
+            var next = bands[index + 1];
+            var upper = next ? Math.min(income, next[0]) : income;
+            return sum + Math.max(0, upper - band[0]) * band[1];
+          }, 0);
+        }
+        function wageTaxes(wages) {
+          var caIncome = Math.max(0, wages - 5900);
+          return {
+            federal: progressiveTax(wages - 16100, federalBands),
+            state: region.value === "ca" ? progressiveTax(caIncome, californiaBands) + .01 * Math.max(0, caIncome - 1000000) : 0,
+            payroll: .062 * Math.min(wages, 184500) + .0145 * wages + .009 * Math.max(0, wages - 200000)
+          };
+        }
+        function grossSalary(net) {
+          if (!Number.isFinite(net)) return Infinity;
+          var low = net;
+          var high = net * 3;
+          for (var step = 0; step < 60; step++) {
+            var wages = (low + high) / 2;
+            var tax = wageTaxes(wages);
+            if (wages - tax.federal - tax.state - tax.payroll < net) low = wages;
+            else high = wages;
+          }
+          return high;
+        }
         function recalc() {
           var rate = getRate();
           var disc = getDisc();
@@ -846,6 +881,12 @@
           var reqSS = unbounded ? Infinity : steadySpend / (1 - rate / 100);
 
           document.getElementById("headlineIncome").textContent = isFinite(reqY1) ? fmt(reqY1) : "∞";
+          var gross = grossSalary(reqY1);
+          document.getElementById("grossFirst").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
+          document.getElementById("grossLater").textContent = unbounded ? "Unbounded" : fmt(grossSalary(reqSS)) + "/yr";
+          var tax = wageTaxes(gross);
+          document.getElementById("taxDetail").textContent = unbounded ? "" :
+            "Year 1 deductions: federal " + fmt(tax.federal) + " · state " + fmt(tax.state) + " · Social Security and Medicare " + fmt(tax.payroll);
           rateWarn.classList.toggle("show", unbounded);
 
           document.getElementById("reqYear1").textContent = isFinite(reqY1) ? fmt(reqY1) : "—";
