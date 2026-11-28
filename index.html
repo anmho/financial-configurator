@@ -615,7 +615,7 @@
           </section>
 
           <footer class="foot">
-            <p>Required take-home = annual spend ÷ (1 − savings rate). Year 1 includes one-time costs above any matching annual allowance; steady state is the recurring run-rate once they're paid. Benchmarks: current take-home $120,000/yr, post-promo $240,000/yr.</p>
+            <p>Take-home covers spending and any cash savings needed beyond the annual 401(k) contribution. Year 1 includes one-time costs above any matching annual allowance; steady state is the recurring run-rate once they're paid. Benchmarks: current take-home $120,000/yr, post-promo $240,000/yr.</p>
           </footer>
         </div>
 
@@ -626,19 +626,21 @@
 
           <div class="savings">
             <div class="row">
-              <label for="rateInput">Cash savings rate</label>
+              <label for="rateInput">Total savings target</label>
               <span class="rate-box">
                 <input type="number" id="rateInput" min="0" max="100" step="1" value="50" inputmode="numeric" aria-label="Savings rate in percent" />
                 <span class="pct">%</span>
               </span>
             </div>
             <input type="range" id="rateSlider" min="0" max="100" step="1" value="50" aria-label="Savings rate slider" />
-            <div class="hint">Share of your paycheck saved after taxes and your traditional 401(k) contribution.</div>
+            <div class="hint">Target for combined cash and 401(k) savings, measured against the paycheck you receive after taxes and the 401(k) deduction.</div>
             <div class="stat-row">Annual employee 401(k)<strong>$24,500</strong></div>
+            <div class="stat-row">Additional cash savings · Year 1<strong id="cashFirst"></strong></div>
+            <div class="stat-row">Additional cash savings · steady state<strong id="cashLater"></strong></div>
             <div class="stat-row">Aggregate savings · Year 1<strong id="aggregateFirst"></strong></div>
             <div class="stat-row">Aggregate savings · steady state<strong id="aggregateLater"></strong></div>
-            <div class="hint">Includes cash savings and the 401(k) contribution as a share of take-home plus that contribution.</div>
-            <div class="warn" id="rateWarn">At a 100% savings rate nothing is left to spend — the required income is unbounded.</div>
+            <div class="hint">Your 401(k) counts first. If it already covers the target, additional cash savings are $0.</div>
+            <div class="warn" id="rateWarn">A 100% total savings target requires the 401(k) contribution to cover annual spending.</div>
           </div>
 
           <div class="big-figure">
@@ -928,15 +930,25 @@
           document.getElementById("coveredBudget").textContent = fmt(covered) + " of selected purchases already covered by Year 1 allowances.";
           var year1Spend = totalMo * 12 + t.one - covered;
           var steadySpend = totalMo * 12;
-          var unbounded = rate >= 100;
-          var reqY1 = unbounded ? Infinity : year1Spend / (1 - rate / 100);
-          var reqSS = unbounded ? Infinity : steadySpend / (1 - rate / 100);
+          function requiredPaycheck(spend) {
+            if (annual401k >= spend * rate / 100) return spend;
+            if (rate >= 100) return Infinity;
+            return (spend - annual401k) / (1 - rate / 100);
+          }
+          var reqY1 = requiredPaycheck(year1Spend);
+          var reqSS = requiredPaycheck(steadySpend);
+          var unbounded = !Number.isFinite(reqY1);
+          function cashSavings(net, spend) {
+            return Number.isFinite(net) ? fmt(Math.max(0, net - spend)) + "/yr" : "—";
+          }
+          document.getElementById("cashFirst").textContent = cashSavings(reqY1, year1Spend);
+          document.getElementById("cashLater").textContent = cashSavings(reqSS, steadySpend);
 
           document.getElementById("headlineIncome").textContent = isFinite(reqY1) ? fmt(reqY1) : "∞";
           var gross = grossSalary(reqY1);
           function aggregateSavings(net, spend) {
             if (!Number.isFinite(net)) return "—";
-            return ((net - spend + annual401k) / (net + annual401k)).toLocaleString("en-US", {style:"percent", maximumFractionDigits:1});
+            return ((net - spend + annual401k) / net).toLocaleString("en-US", {style:"percent", maximumFractionDigits:1});
           }
           document.getElementById("aggregateFirst").textContent = aggregateSavings(reqY1, year1Spend);
           document.getElementById("aggregateLater").textContent = aggregateSavings(reqSS, steadySpend);
@@ -951,11 +963,11 @@
           document.getElementById("budgetTax").textContent = dollars.format(budgetTax);
           document.getElementById("budgetTotal").textContent = dollars.format(budgetBase + budgetTax);
           document.getElementById("grossFirst").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
-          document.getElementById("grossLater").textContent = unbounded ? "Unbounded" : fmt(grossSalary(reqSS)) + "/yr";
+          document.getElementById("grossLater").textContent = !Number.isFinite(reqSS) ? "Unbounded" : fmt(grossSalary(reqSS)) + "/yr";
           var tax = wageTaxes(gross);
           document.getElementById("taxDetail").textContent = unbounded ? "" :
             "Year 1 deductions: federal " + fmt(tax.federal) + " · state " + fmt(tax.state) + " · Social Security and Medicare " + fmt(tax.payroll);
-          rateWarn.classList.toggle("show", unbounded);
+          rateWarn.classList.toggle("show", unbounded || !Number.isFinite(reqSS));
 
           document.getElementById("reqYear1").textContent = isFinite(reqY1) ? fmt(reqY1) : "—";
           document.getElementById("reqYear1Mo").textContent = isFinite(reqY1) ? fmt(reqY1 / 12) : "—";
