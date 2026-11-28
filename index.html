@@ -944,25 +944,26 @@
             if (!groups.has(group)) groups.set(group, []);
             groups.get(group).push({bucket, cost, kind});
           }
-          var names = {housing:"Housing", car:"Car", health:"Health & appearance", events:"Events & gear", tikka:"Hobby equipment"};
+          var names = {housing:"Housing", car:"Car", health:"Selected health & appearance purchases", events:"Events & gear", tikka:"Hobby equipment"};
           Object.keys(names).forEach(function (key) {
             document.querySelectorAll('input[name="' + key + '"]:checked').forEach(function (field) {
               add(names[key], eventCategories[field.value] || field.value,
                 Number(field.dataset.one) + purchaseTax(field) + 12 * Number(field.dataset.mo), "purchase");
             });
           });
+          var ledger = new Map();
+          var baseline = getDisc() * 12;
+          ledger.set("flexible", {purchase:0, allowance:baseline});
           annualFields.forEach(function (field) {
-            var heading = field.parentElement.previousElementSibling;
-            while (heading && heading.tagName !== "H3") heading = heading.previousElementSibling;
-            add(heading.textContent, field.dataset.category, annualBudget(field), "allowance");
+            var allowance = annualBudget(field);
+            baseline += allowance;
+            ledger.set(field.dataset.category, {purchase:0, allowance:allowance});
           });
-          add("Flexible spending", "flexible", getDisc() * 12, "allowance");
           groups.forEach(function (_, name) { if (!priorityOrder.includes(name)) priorityOrder.push(name); });
           var active = priorityOrder.filter(name => groups.has(name));
           var pay = Number(incomeSlider.value);
           var budget = pay - Math.max(0, pay * rate / 100 - annual401k);
-          var spent = 0, funded = 0;
-          var ledger = new Map();
+          var spent = baseline, funded = 0;
           var rows = document.getElementById("priorityRows");
           rows.replaceChildren();
           active.forEach(function (name, index) {
@@ -1035,7 +1036,8 @@
             rows.append(row);
           });
           document.getElementById("priorityPay").textContent = fmt(pay);
-          document.getElementById("prioritySummary").textContent = funded + " of " + active.length + " categories fit · " + fmt(budget - spent) + " left after savings";
+          document.getElementById("prioritySummary").textContent = funded + " of " + active.length + " priorities fit · " + fmt(baseline) + "/yr reserved for routine spending · " +
+            (budget < spent ? fmt(spent - budget) + " short after savings" : fmt(budget - spent) + " remaining");
         }
         incomeSlider.addEventListener("input", recalc);
         function recalc() {
