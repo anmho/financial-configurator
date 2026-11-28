@@ -428,6 +428,8 @@
       .priority-item.destination {box-shadow:inset 0 2px var(--accent);background:var(--accent-soft)}
       .priority-item small {display:block}
       .priority-item [data-funded="true"] {color:var(--good);font-weight:600}
+      #handoff {margin-top:24px}
+      #handoffPrompt {width:100%;resize:vertical;padding:14px;font:inherit;font-size:14px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:5px}
     </style>
   </head>
   <body>
@@ -731,6 +733,11 @@
           </div>
         </aside>
       </div>
+      <section class="group" id="handoff" aria-labelledby="handoffTitle">
+        <div class="group-head"><h2 id="handoffTitle">LLM handoff</h2><button class="preset-btn" id="copyPrompt" type="button">Copy prompt</button></div>
+        <textarea id="handoffPrompt" aria-label="Generated financial planning prompt" readonly rows="12"></textarea>
+        <small id="copyStatus" role="status"></small>
+      </section>
     </div>
 
     <div class="mobile-bar" aria-label="Year 1 income summary">
@@ -906,7 +913,7 @@
             var value = Math.max(0, Math.min(available, field.valueAsNumber || 0));
             if (field.value && Number(field.value) !== value) field.value = value;
             splitAmounts.set(selected.value + field.dataset.label, value);
-            renderCosts(field.dataset.split);
+            recalc();
           });
         });
         function annualBudget(field) {
@@ -1024,7 +1031,7 @@
               next.splice(index, 1);
               next.splice(position, 0, name);
               priorityOrder = next.concat(priorityOrder.filter(key => !active.includes(key)));
-              renderPriorities(rate, eventCategories);
+              recalc();
               rows.children[position].querySelector(".grip").focus({preventScroll:true});
             }
             function targetAt(event) {
@@ -1209,7 +1216,58 @@
           bc.className = "fitline " + (isFinite(reqY1) && reqY1 <= BENCH.current ? "ok" : "no");
           bp.textContent = isFinite(reqY1) && reqY1 <= BENCH.promo ? "✓ Fits $240k post-promo" : "✗ Over $240k post-promo";
           bp.className = "fitline " + (isFinite(reqY1) && reqY1 <= BENCH.promo ? "ok" : "no");
+          updateHandoff();
         }
+
+        function updateHandoff() {
+          const read = id => document.getElementById(id).textContent;
+          const rows = Array.from(document.querySelectorAll("#priorityRows .priority-item"));
+          const priorities = rows.map((row, index) => {
+            const label = row.children[1];
+            return (index + 1) + ". " + label.firstChild.textContent + " — " +
+              label.children[0].textContent + " (" + label.children[1].textContent + "). " + row.children[2].textContent;
+          });
+          const breakdown = id => Array.from(document.querySelectorAll("#" + id + " > div"),
+            row => row.firstElementChild.textContent + " " + row.lastElementChild.textContent).join(", ");
+          const cash = document.getElementById("cashAvailable").valueAsNumber;
+          const lines = [
+            "Review my personal budget in USD. Use my ranked categories in order and keep each chosen configuration intact. Explain which choices fit, whether income or upfront cash is the constraint, and what changes would make the next priority affordable.",
+            "",
+            "Planning assumptions",
+            "2026 single W-2 filer, standard deductions. Region: " + region.selectedOptions[0].textContent + ". Vehicle purchase assumes Irvine registration at 7.75%.",
+            "Scenario income: " + read("priorityPay") + "/year take-home after taxes and 401(k), equivalent to " + read("priorityGrossPay") + "/year gross.",
+            "Savings target: " + getRate() + "% of take-home, counting the " + fmt(annual401k) + " traditional employee 401(k) contribution plus cash savings.",
+            "Available cash for purchases: " + (Number.isFinite(cash) ? fmt(Math.max(0,cash)) : "unspecified; upfront affordability is unverified") + ".",
+            "",
+            "Ranked choices and affordability at the scenario income",
+            ...priorities, read("prioritySummary"),
+            "",
+            "Full selected plan (including skipped priorities)",
+            "Upfront cash: " + read("upfrontTotal") + ", including " + read("heroTax") + " added sales tax. Assumes one-time costs coincide and excludes unknown deposits.",
+            "Recurring: " + read("statMonthly") + ". Year 1 spend: " + read("statYear1") + ". Year 1 includes an allowance overlap adjustment: " + read("coveredBudget"),
+            "Required annual take-home / gross: Year 1 " + read("reqYear1") + " / " + read("grossFirst") + "; steady state " + read("reqSteady") + " / " + read("grossLater") + ".",
+            "Additional annual cash savings: Year 1 " + read("cashFirst") + ", steady state " + read("cashLater") + ".",
+            "Car: " + breakdown("carTotals"), "Housing: " + breakdown("housingTotals"),
+            "",
+            "Monthly budget inputs (annualized × 12)",
+            ...annualFields.map(field => field.dataset.category + ": " + fmt(Math.max(0,field.valueAsNumber || 0))),
+            "Flexible spending: " + fmt(getDisc())
+          ];
+          document.getElementById("handoffPrompt").value = lines.join("\n");
+          document.getElementById("copyStatus").textContent = "";
+        }
+        document.getElementById("copyPrompt").addEventListener("click", async function () {
+          const prompt = document.getElementById("handoffPrompt");
+          const status = document.getElementById("copyStatus");
+          try {
+            await navigator.clipboard.writeText(prompt.value);
+            status.textContent = "Copied.";
+          } catch {
+            prompt.focus();
+            prompt.select();
+            status.textContent = "Prompt selected. Use your keyboard’s copy command.";
+          }
+        });
 
         function clearPresetActive() {
           presetBtns.forEach(function (b) { b.classList.remove("active"); });
