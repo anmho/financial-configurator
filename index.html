@@ -415,7 +415,9 @@
       .mobile-bar .fitline {font-size:11px}
       .priority {margin:18px 0}
       .priority>label {display:flex;justify-content:space-between;font-weight:600}
-      #priorityIncome {width:100%;margin:12px 0 0;accent-color:var(--accent)}
+      .income-sliders {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 24px}
+      .income-sliders label {display:flex;justify-content:space-between;gap:8px;font-weight:600}
+      .income-sliders input {width:100%;margin:12px 0 0;accent-color:var(--accent)}
       #prioritySummary {margin:6px 0;font-weight:600}
       .priority small {color:var(--muted)}
       #priorityRows {display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin-top:12px}
@@ -456,8 +458,12 @@
             <div class="hint">Your 401(k) counts first. If it already covers the target, additional cash savings are $0.</div>
             <div class="warn" id="rateWarn">A 100% total savings target requires the 401(k) contribution to cover annual spending.</div>
           </div>
-        <label for="priorityIncome">Annual take-home pay <strong id="priorityPay"></strong></label>
-        <input id="priorityIncome" type="range" min="0" max="500000" step="1000" value="120000">
+        <div class="income-sliders">
+          <div><label for="priorityIncome">Annual take-home pay <strong id="priorityPay"></strong></label>
+            <input id="priorityIncome" type="range" min="0" max="500000" step="1" value="120000"></div>
+          <div><label for="priorityGross">Annual gross salary <strong id="priorityGrossPay"></strong></label>
+            <input id="priorityGross" type="range" step="1"></div>
+        </div>
         <p id="prioritySummary" aria-live="polite"></p>
         <small>Drag the numbered handles to rank categories, highest first. If its full selection exceeds the remaining budget, it is skipped and the next category is considered.</small>
         <div id="priorityRows"></div>
@@ -920,14 +926,17 @@
             payroll: .062 * Math.min(wages, 184500) + .0145 * wages + .009 * Math.max(0, wages - 200000)
           };
         }
+        function takeHomeSalary(wages) {
+          var tax = wageTaxes(wages);
+          return wages - annual401k - tax.federal - tax.state - tax.payroll;
+        }
         function grossSalary(net) {
           if (!Number.isFinite(net)) return Infinity;
           var low = net + annual401k;
           var high = low * 3;
           for (var step = 0; step < 60; step++) {
             var wages = (low + high) / 2;
-            var tax = wageTaxes(wages);
-            if (wages - annual401k - tax.federal - tax.state - tax.payroll < net) low = wages;
+            if (takeHomeSalary(wages) < net) low = wages;
             else high = wages;
           }
           return high;
@@ -1048,8 +1057,26 @@
           document.getElementById("prioritySummary").textContent = funded + " of " + active.length + " priorities fit · " + fmt(baseline) + "/yr reserved for routine spending · " +
             (budget < spent ? fmt(spent - budget) + " short after savings" : fmt(budget - spent) + " remaining");
         }
-        incomeSlider.addEventListener("input", recalc);
+        var grossSlider = document.getElementById("priorityGross");
+        var incomeDriver = incomeSlider;
+        function syncIncome() {
+          grossSlider.min = Math.ceil(grossSalary(0));
+          grossSlider.max = Math.round(grossSalary(Number(incomeSlider.max)));
+          if (incomeDriver === grossSlider) {
+            incomeSlider.value = Math.round(takeHomeSalary(Number(grossSlider.value)));
+          } else {
+            grossSlider.value = Math.round(grossSalary(Number(incomeSlider.value)));
+          }
+          document.getElementById("priorityGrossPay").textContent = fmt(Number(grossSlider.value));
+        }
+        [incomeSlider, grossSlider].forEach(function (slider) {
+          slider.addEventListener("input", function () {
+            incomeDriver = slider;
+            recalc();
+          });
+        });
         function recalc() {
+          syncIncome();
           var rate = getRate();
           var disc = getDisc();
           var selectedCar = document.querySelector('input[name="car"]:checked');
