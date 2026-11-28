@@ -944,12 +944,20 @@
             if (!groups.has(group)) groups.set(group, []);
             groups.get(group).push({bucket, cost, kind});
           }
-          var names = {housing:"Housing", car:"Car", health:"Selected health & appearance purchases", events:"Events & gear", tikka:"Hobby equipment"};
-          Object.keys(names).forEach(function (key) {
-            document.querySelectorAll('input[name="' + key + '"]:checked').forEach(function (field) {
-              add(names[key], eventCategories[field.value] || field.value,
-                Number(field.dataset.one) + purchaseTax(field) + 12 * Number(field.dataset.mo), "purchase");
-            });
+          var selections = new Map();
+          var categoryNames = {
+            car: "Car", tikka: "Guns", housing: "Housing",
+            "health-invisalign": "Dental", "health-chin": "Surgery", "health-tattoo": "Tattoo",
+            "events-veld": "Concerts & festivals", "events-illenium": "Concerts & festivals",
+            "events-edc": "Concerts & festivals", "events-projector": "Home theater"
+          };
+          document.querySelectorAll(".opt input:checked").forEach(function (field) {
+            var category = categoryNames[field.value] || categoryNames[field.name];
+            var cost = Number(field.dataset.one) + purchaseTax(field) + 12 * Number(field.dataset.mo);
+            if (!category || cost <= 0) return;
+            add(category, eventCategories[field.value] || field.value, cost, "purchase");
+            if (!selections.has(category)) selections.set(category, []);
+            selections.get(category).push(field.closest(".opt").querySelector(".name").textContent);
           });
           var ledger = new Map();
           var baseline = getDisc() * 12;
@@ -1028,7 +1036,9 @@
             label.textContent = name;
             var price = document.createElement("small");
             price.textContent = fmt(cost / 12) + "/mo avg · " + fmt(cost) + " in Year 1";
-            label.append(price);
+            var choice = document.createElement("small");
+            choice.textContent = selections.get(name).join(" · ");
+            label.append(choice, price);
             var status = document.createElement("span");
             status.dataset.funded = fits;
             status.textContent = fits ? "Fits" : "Skipped";
