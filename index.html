@@ -464,6 +464,12 @@
           <div><label for="priorityGross">Annual gross salary <strong id="priorityGrossPay"></strong></label>
             <input id="priorityGross" type="range" step="1"></div>
         </div>
+        <div class="stat-row"><span>Upfront cash for all selections</span><strong id="upfrontTotal"></strong></div>
+        <small>Assumes all listed one-time costs are due together. Excludes recurring bills and unquoted deposits.</small>
+        <label for="cashAvailable">Cash available for purchases ($)
+          <input id="cashAvailable" type="number" min="0" step="0.01" placeholder="Optional">
+        </label>
+        <small id="cashGap"></small>
         <p id="prioritySummary" aria-live="polite"></p>
         <small>Drag the numbered handles to rank categories, highest first. If its full selection exceeds the remaining budget, it is skipped and the next category is considered.</small>
         <div id="priorityRows"></div>
@@ -953,6 +959,7 @@
             groups.get(group).push({bucket, cost, kind});
           }
           var selections = new Map();
+          var upfrontByCategory = new Map();
           var categoryNames = {
             car: "Car", tikka: "Guns", housing: "Housing",
             "health-invisalign": "Dental", "health-chin": "Surgery", "health-tattoo": "Tattoo",
@@ -963,6 +970,7 @@
             var category = categoryNames[field.value] || categoryNames[field.name];
             var cost = Number(field.dataset.one) + purchaseTax(field) + 12 * Number(field.dataset.mo);
             if (!category || cost <= 0) return;
+            upfrontByCategory.set(category, (upfrontByCategory.get(category) || 0) + Number(field.dataset.one) + purchaseTax(field));
             add(category, eventCategories[field.value] || field.value, cost, "purchase");
             if (!selections.has(category)) selections.set(category, []);
             selections.get(category).push(field.closest(".opt").querySelector(".name").textContent);
@@ -980,6 +988,14 @@
           var pay = Number(incomeSlider.value);
           var budget = pay - Math.max(0, pay * rate / 100 - annual401k);
           var spent = baseline, funded = 0;
+          var upfrontTotal = Array.from(upfrontByCategory.values()).reduce((sum, value) => sum + value, 0);
+          var balance = document.getElementById("cashAvailable").valueAsNumber;
+          var cashLeft = Number.isFinite(balance) ? Math.max(balance, 0) : Infinity;
+          document.getElementById("upfrontTotal").textContent = fmt(upfrontTotal);
+          document.getElementById("cashGap").textContent = Number.isFinite(balance)
+            ? fmt(Math.abs(cashLeft - upfrontTotal)) + (cashLeft < upfrontTotal ? " short for all selections" : " left after all selections")
+            : "Enter a balance to check upfront affordability.";
+
           var rows = document.getElementById("priorityRows");
           rows.replaceChildren();
           active.forEach(function (name, index) {
@@ -991,7 +1007,10 @@
             });
             var total = Array.from(trial.values()).reduce((sum, e) => sum + Math.max(e.purchase, e.allowance), 0);
             var cost = total - spent;
-            var fits = total <= budget + 0.000001;
+            var upfront = upfrontByCategory.get(name);
+            var cashFits = upfront <= cashLeft + 0.000001;
+            var fits = total <= budget + 0.000001 && cashFits;
+            if (fits) cashLeft -= upfront;
             if (fits) { ledger = trial; spent = total; funded++; }
             var row = document.createElement("div");
             row.className = "priority-item";
@@ -1043,13 +1062,13 @@
             var label = document.createElement("span");
             label.textContent = name;
             var price = document.createElement("small");
-            price.textContent = fmt(cost / 12) + "/mo avg · " + fmt(cost) + " in Year 1";
+            price.textContent = fmt(upfront) + " upfront · " + fmt(cost / 12) + "/mo avg · " + fmt(cost) + " in Year 1";
             var choice = document.createElement("small");
             choice.textContent = selections.get(name).join(" · ");
             label.append(choice, price);
             var status = document.createElement("span");
             status.dataset.funded = fits;
-            status.textContent = fits ? "Fits" : "Skipped";
+            status.textContent = fits ? "Fits" : cashFits ? "Over budget" : "Cash short";
             row.append(rank, label, status, controls);
             rows.append(row);
           });
@@ -1057,6 +1076,7 @@
           document.getElementById("prioritySummary").textContent = funded + " of " + active.length + " priorities fit · " + fmt(baseline) + "/yr reserved for routine spending · " +
             (budget < spent ? fmt(spent - budget) + " short after savings" : fmt(budget - spent) + " remaining");
         }
+        document.getElementById("cashAvailable").addEventListener("input", recalc);
         var grossSlider = document.getElementById("priorityGross");
         var incomeDriver = incomeSlider;
         function syncIncome() {
