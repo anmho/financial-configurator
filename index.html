@@ -407,6 +407,12 @@
       .annual p,.ledger-detail p,.ledger-detail small {color:var(--muted);font-size:14px}.annual summary,.ledger-detail summary {cursor:pointer;color:var(--accent);padding:8px 0}
       .mobile-bar {display:block;padding-inline:max(16px,calc((100vw - 1184px)/2));}
       .wrap {padding-bottom:calc(132px + env(safe-area-inset-bottom));}
+      .mobile-bar {padding-top:8px; background:var(--panel);box-shadow:0 -3px 14px rgba(20,40,30,.06)}
+      .mobile-bar .row:first-child .k {color:var(--ink);font-weight:650;font-size:15px}
+      .mobile-bar #barReq {font-size:clamp(21px,2vw,27px);line-height:1.25;letter-spacing:-.04em}
+      .mobile-bar #barGross {font-size:13px;font-weight:500;color:var(--muted)}
+      .mobile-bar .row:last-child {border-top:1px solid var(--line);margin-top:5px;padding-top:4px}
+      .mobile-bar .fitline {font-size:11px}
     </style>
   </head>
   <body>
@@ -697,11 +703,11 @@
 
     <div class="mobile-bar" aria-label="Year 1 income summary">
       <div class="row">
-        <span class="k">Required post-tax income · Year 1</span>
+        <span class="k">Year 1 take-home</span>
         <span class="v mono" id="barReq">—</span>
       </div>
       <div class="row">
-        <span class="k">Required pre-tax salary · Year 1</span><strong class="v mono" id="barGross"></strong>
+        <span class="k">Equivalent pre-tax salary</span><strong class="v mono" id="barGross"></strong>
       </div>
       <div class="row">
         <span class="fitline" id="barFitCur">—</span>
