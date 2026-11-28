@@ -413,7 +413,7 @@
         <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Personal ledger</div>
         <h1>Your spending plan</h1>
         <p>Compare your choices and see the income you need to meet your savings goal.</p>
-        <div class="headline-total"><span>Year 1 · required post-tax income</span><strong id="headlineIncome"></strong><small>per year after tax</small></div>
+        <div class="headline-total"><span>Year 1 · required post-tax income</span><strong id="headlineIncome"></strong><small>per year after tax</small><b>Required pre-tax salary · <output id="heroGross"></output></b><small>Sales tax added to purchases · <output id="heroTax"></output></small></div>
       </header>
 
       <section class="tax-settings" aria-label="Regional tax settings">
@@ -497,7 +497,7 @@
 
           <!-- TIKKA -->
           <section class="group" aria-labelledby="g-tikka">
-            <div class="group-head"><h2 id="g-tikka">Tikka build</h2><span class="pick-note">Pick one</span></div>
+            <div class="group-head"><h2 id="g-tikka">Tikka T3x Super Varmint budget</h2><span class="pick-note">Pick one</span></div>
             <div class="options">
               <label class="opt"><input type="radio" name="tikka" value="tikka-skip" data-one="0" data-mo="0" data-label="Skip for now" />
                 
@@ -519,6 +519,11 @@
                 
                 <span class="text"><span class="name">Razor HD LHT at $1,200 target</span><br /><span class="note">Price watch</span></span>
                 <span class="costs mono"><span class="c1">$3,644</span><br /><span class="c2">once · $0/mo</span></span></label>
+            </div>
+          <div class="ledger-detail"><h3>Selected budget</h3>
+              <div class="stat-row">Before tax <b id="budgetBase"></b></div>
+              <div class="stat-row">Sales tax added <b id="budgetTax"></b></div>
+              <div class="stat-row">Total including tax <b id="budgetTotal"></b></div>
             </div>
           </section>
 
@@ -633,17 +638,15 @@
           <div class="big-figure">
             <div class="k">Required post-tax income — Year 1</div>
             <div class="v mono"><span id="reqYear1">—</span> <small>/ yr</small></div>
-            <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqYear1Mo">—</span> / mo take-home</div>
+            <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqYear1Mo">—</span> / mo take-home</div><div class="stat-row">Required pre-tax salary <strong id="grossFirst"></strong></div>
           </div>
           <div class="big-figure" style="margin-top:14px;">
             <div class="k">Required post-tax income — Steady state</div>
             <div class="v mono" style="font-size:26px;"><span id="reqSteady">—</span> <small>/ yr</small></div>
-            <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqSteadyMo">—</span> / mo take-home</div>
+            <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqSteadyMo">—</span> / mo take-home</div><div class="stat-row">Required pre-tax salary <strong id="grossLater"></strong></div>
           </div>
 
-          <section><h3>Estimated gross salary</h3>
-            <div class="stat-row">Year 1 <strong id="grossFirst"></strong></div>
-            <div class="stat-row">Steady state <strong id="grossLater"></strong></div>
+          <section><h3>Year 1 tax estimate</h3>
             <p class="sub" id="taxDetail"></p>
             <small>2026 single W-2 filer, standard deductions, federal and state income tax plus employee Social Security and Medicare. Excludes credits, state payroll programs and benefit deductions.</small>
           </section>
@@ -708,7 +711,7 @@
         var PRESETS = {
           statusquo: { radio: { car: "car-cap", housing: "house-sunnyvale", tikka: "tikka-skip" }, checks: [] },
           sensible: { radio: { car: "car-refresh", housing: "house-sunnyvale", tikka: "tikka-viperhd" }, checks: ["health-invisalign", "events-veld", "events-illenium", "events-projector"] },
-          m4path: { radio: { car: "car-m4new", housing: "house-sunnyvale", tikka: "tikka-viperhd" }, checks: ["health-invisalign", "events-veld", "events-illenium", "events-projector"] },
+          m4path: { radio: { car: "car-m4new", housing: "house-sunnyvale", tikka: "tikka-viperhd" }, checks: ["health-tattoo", "health-invisalign", "events-veld", "events-illenium", "events-projector"] },
           everything: { radio: { car: "car-m4new", housing: "house-chorus", tikka: "tikka-viperhd" }, checks: ["health-invisalign", "health-chin", "health-tattoo", "events-veld", "events-illenium", "events-projector", "events-edc"] }
         };
 
@@ -892,7 +895,7 @@
             input.closest(".opt").querySelector(".c1").textContent = fmt(Number(input.dataset.one) + purchaseTax(input));
           });
           var t = collect();
-          document.getElementById("addedTax").textContent = fmt(t.tax);
+          document.getElementById("addedTax").textContent = t.tax.toLocaleString("en-US", {style:"currency", currency:"USD"});
           var annual = annualFields.reduce(function (sum, field) {
             return sum + Math.max(0, field.valueAsNumber || 0);
           }, 0);
@@ -921,6 +924,15 @@
 
           document.getElementById("headlineIncome").textContent = isFinite(reqY1) ? fmt(reqY1) : "∞";
           var gross = grossSalary(reqY1);
+          document.getElementById("heroGross").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
+          var dollars = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+          document.getElementById("heroTax").textContent = dollars.format(t.tax);
+          var budget = document.querySelector('input[name="tikka"]:checked');
+          var budgetBase = Number(budget.dataset.one);
+          var budgetTax = purchaseTax(budget);
+          document.getElementById("budgetBase").textContent = dollars.format(budgetBase);
+          document.getElementById("budgetTax").textContent = dollars.format(budgetTax);
+          document.getElementById("budgetTotal").textContent = dollars.format(budgetBase + budgetTax);
           document.getElementById("grossFirst").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
           document.getElementById("grossLater").textContent = unbounded ? "Unbounded" : fmt(grossSalary(reqSS)) + "/yr";
           var tax = wageTaxes(gross);
