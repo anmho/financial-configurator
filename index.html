@@ -425,6 +425,7 @@
           <p>Rates: <a href="https://cdtfa.ca.gov/taxes-and-fees/rates.aspx">California CDTFA</a> · <a href="https://dor.wa.gov/taxes-rates/sales-use-tax-rates/local-sales-use-tax">Washington DOR</a> · <a href="https://dor.wa.gov/taxes-rates/other-taxes/motor-vehicle-salesuse-tax">Washington vehicle tax</a>.</p>
         </details>
       </section>
+      <p><a href="#annual-spending">Food, shopping, travel &amp; other annual budgets ↓</a></p>
       <section class="presets" aria-label="Presets">
         <span class="label">Presets</span>
         <div class="preset-row" id="presetRow">
@@ -563,25 +564,51 @@
             </div>
           </section>
 
-<section class="group annual"><div class="group-head"><h2>Other annual spending</h2><span class="pick-note">USD / year</span></div><p>Starting amounts are November 2026 Copilot budgets × 12. Enter only the spending beyond your scenario choices and fun money.</p><label>Groceries<input aria-label="Groceries, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><label>Gym<input aria-label="Gym, dollars per year" type="number" min="0" step="1" data-annual value="360"></label><label>Personal Care · personal care<input aria-label="Personal Care · personal care, dollars per year" type="number" min="0" step="1" data-annual value="720"></label><label>Cloud Providers and SaaS<input aria-label="Cloud Providers and SaaS, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><label>Subscriptions<input aria-label="Subscriptions, dollars per year" type="number" min="0" step="1" data-annual value="600"></label><label>Loan Repayment · other loans<input aria-label="Loan Repayment · other loans, dollars per year" type="number" min="0" step="1" data-annual value="600"></label><label>Transport · outside car scenario<input aria-label="Transport · outside car scenario, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><label>Clothing<input aria-label="Clothing, dollars per year" type="number" min="0" step="1" data-annual value="1200"></label><details><summary>Potentially overlapping budgets</summary><p>These start at zero. Add only amounts outside your car, events and discretionary budgets.</p><label>Gas · Copilot $4,800/yr<input aria-label="Gas · Copilot $4,800/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Flexible Spending · Copilot $12,000/yr<input aria-label="Flexible Spending · Copilot $12,000/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Restaurants · Copilot $3,600/yr<input aria-label="Restaurants · Copilot $3,600/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Drinks · Copilot $1,200/yr<input aria-label="Drinks · Copilot $1,200/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Shops · Copilot $2,400/yr<input aria-label="Shops · Copilot $2,400/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label><label>Entertainment · Copilot $4,800/yr<input aria-label="Entertainment · Copilot $4,800/yr, dollars per year" type="number" min="0" step="1" data-annual value="0"></label></details><strong>Annual total <output id="annualTotal"></output></strong></section>
+<section class="group annual" id="annual-spending">
+<div class="group-head"><h2>Annual spending</h2><span class="pick-note">USD / year</span></div>
+<p>November Copilot budgets × 12. Travel starts at $0 because Copilot has no travel allowance. Selected tickets, projector and hotel fees count toward their matching budgets in Year 1.</p>
+<h3>Food & drink</h3>
+<label>Groceries<input aria-label="Groceries, dollars per year" type="number" min="0" step="1" data-annual data-category="Groceries" value="1200"></label>
+<label>Restaurants<input aria-label="Restaurants, dollars per year" type="number" min="0" step="1" data-annual data-category="Restaurants" value="3600"></label>
+<label>Drinks<input aria-label="Drinks, dollars per year" type="number" min="0" step="1" data-annual data-category="Drinks" value="1200"></label>
+<h3>Shopping & entertainment</h3>
+<label>Shops<input aria-label="Shops, dollars per year" type="number" min="0" step="1" data-annual data-category="Shops" value="2400"></label>
+<label>Clothing<input aria-label="Clothing, dollars per year" type="number" min="0" step="1" data-annual data-category="Clothing" value="1200"></label>
+<label>Entertainment<input aria-label="Entertainment, dollars per year" type="number" min="0" step="1" data-annual data-category="Entertainment" value="4800"></label>
+<h3>Travel</h3>
+<label>Travel<input aria-label="Travel, dollars per year" type="number" min="0" step="1" data-annual data-category="Travel" value="0"></label>
+<h3>Health & personal care</h3>
+<label>Gym<input aria-label="Gym, dollars per year" type="number" min="0" step="1" data-annual data-category="Gym" value="360"></label>
+<label>Personal care<input aria-label="Personal care, dollars per year" type="number" min="0" step="1" data-annual data-category="Personal care" value="720"></label>
+<h3>Subscriptions & cloud</h3>
+<label>Subscriptions<input aria-label="Subscriptions, dollars per year" type="number" min="0" step="1" data-annual data-category="Subscriptions" value="600"></label>
+<label>Cloud providers and SaaS<input aria-label="Cloud providers and SaaS, dollars per year" type="number" min="0" step="1" data-annual data-category="Cloud providers and SaaS" value="1200"></label>
+<h3>Transport & other spending</h3>
+<label>Transport outside the car quote<input aria-label="Transport outside the car quote, dollars per year" type="number" min="0" step="1" data-annual data-category="Transport outside the car quote" value="1200"></label>
+<label>Loan repayment outside the car quote<input aria-label="Loan repayment outside the car quote, dollars per year" type="number" min="0" step="1" data-annual data-category="Loan repayment outside the car quote" value="600"></label>
+<label>Gas outside the car quote<input aria-label="Gas outside the car quote, dollars per year" type="number" min="0" step="1" data-annual data-category="Gas outside the car quote" value="0"></label>
+<label>Other<input aria-label="Other, dollars per year" type="number" min="0" step="1" data-annual data-category="Other" value="0"></label>
+<label>Gambling<input aria-label="Gambling, dollars per year" type="number" min="0" step="1" data-annual data-category="Gambling" value="0"></label>
+<strong>Annual total <output id="annualTotal"></output></strong>
+<small id="coveredBudget"></small></section>
           <!-- DISCRETIONARY -->
           <section class="group disc" aria-labelledby="g-disc">
             <div class="group-head"><h2 id="g-disc">Discretionary spending</h2><span class="pick-note">Monthly · fun money</span></div>
             <div class="row">
-              <label for="discInput">Discretionary / fun money</label>
+              <label for="discInput">Additional flexible spending</label>
               <span class="dollar-box">
                 <span class="sym">$</span>
-                <input type="number" id="discInput" min="0" max="3000" step="50" value="500" inputmode="numeric" aria-label="Discretionary spending in dollars per month" />
+                <input type="number" id="discInput" min="0" max="3000" step="50" value="0" inputmode="numeric" aria-label="Discretionary spending in dollars per month" />
                 <span class="per">/ mo</span>
               </span>
             </div>
-            <input type="range" id="discSlider" min="0" max="3000" step="50" value="500" aria-label="Discretionary spending slider, dollars per month" />
+            <input type="range" id="discSlider" min="0" max="3000" step="50" value="0" aria-label="Discretionary spending slider, dollars per month" />
             <div class="ticks mono"><span>$0</span><span>$1,500</span><span>$3,000</span></div>
-            <div class="hint">Everyday fun money not covered by the categories above — eating out, going out, small purchases. Added on top of the category monthly total and counted in Year 1, steady state, and required take-home.</div>
+            <div class="hint">Use for spending beyond the annual categories. Copilot’s Flexible Spending allocation is $12,000 per year. This additional allowance starts at $0 to avoid overlap. Added on top of the category monthly total and counted in Year 1, steady state, and required take-home.</div>
           </section>
 
           <footer class="foot">
-            <p>Required take-home = annual spend ÷ (1 − savings rate). Year 1 includes the one-time costs; steady state is the recurring run-rate once they're paid. Benchmarks: current take-home $120,000/yr, post-promo $240,000/yr.</p>
+            <p>Required take-home = annual spend ÷ (1 − savings rate). Year 1 includes one-time costs above any matching annual allowance; steady state is the recurring run-rate once they're paid. Benchmarks: current take-home $120,000/yr, post-promo $240,000/yr.</p>
           </footer>
         </div>
 
@@ -874,7 +901,19 @@
           renderCosts("car");
           renderCosts("housing");
           var totalMo = t.mo + disc + annual / 12;
-          var year1Spend = totalMo * 12 + t.one;
+          // Existing one-time purchases consume the corresponding Year 1 allowance.
+          var eventCategories = {"events-veld":"Entertainment", "events-illenium":"Entertainment",
+            "events-projector":"Shops", "events-edc":"Travel"};
+          var purchases = {};
+          document.querySelectorAll('input[name="events"]:checked').forEach(function (input) {
+            var category = eventCategories[input.value];
+            purchases[category] = (purchases[category] || 0) + Number(input.dataset.one) + purchaseTax(input);
+          });
+          var covered = annualFields.reduce(function (sum, field) {
+            return sum + Math.min(purchases[field.dataset.category] || 0, Math.max(0, field.valueAsNumber || 0));
+          }, 0);
+          document.getElementById("coveredBudget").textContent = fmt(covered) + " of selected purchases already covered by Year 1 allowances.";
+          var year1Spend = totalMo * 12 + t.one - covered;
           var steadySpend = totalMo * 12;
           var unbounded = rate >= 100;
           var reqY1 = unbounded ? Infinity : year1Spend / (1 - rate / 100);
@@ -991,7 +1030,7 @@
 
         region.addEventListener("change", recalc);
         vehicleBase.addEventListener("input", recalc);
-        applyPreset("sensible");
+        applyPreset("m4path");
       })();
     </script>
   </body>
