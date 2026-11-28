@@ -496,7 +496,7 @@
             <label id="vehicleTaxRow" hidden>Irvine, Orange County · 7.75% vehicle tax. Taxable vehicle price if tax is paid upfront ($)
               <input id="vehicleBase" type="number" min="0" step="0.01" placeholder="0 if financed in quote">
             </label>
-          <div class="ledger-detail"><h3>Car cost breakdown</h3><dl id="carTotals"></dl><details><summary>Itemize the monthly quote</summary><p>Enter the portions already included in this quote. The remainder stays bundled. Each scenario keeps its own split while this page is open.</p><label>Loan payment ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Loan payment"></label><label>Insurance ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Insurance"></label><label>Gas ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Gas"></label><label>Maintenance and repairs ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Maintenance and repairs"></label><label>Registration and parking ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Registration and parking"></label></details><small id="carNote"></small></div></section>
+          <div class="ledger-detail"><h3>Car cost breakdown</h3><dl id="carTotals"></dl><details><summary>Itemize the monthly quote</summary><p>Enter the portions already included in this quote. The split assumes your Copilot gas budget of $400/month is included. Any remainder stays bundled.</p><label>Loan payment ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Loan payment"></label><label>Insurance ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Insurance"></label><label>Gas ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Gas"></label><label>Maintenance and repairs ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Maintenance and repairs"></label><label>Registration and parking ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Registration and parking"></label></details><small id="carNote"></small></div></section>
 
           <!-- HOUSING -->
           <section class="group" aria-labelledby="g-housing">
@@ -626,16 +626,16 @@
           <section class="group disc" aria-labelledby="g-disc">
             <div class="group-head"><h2 id="g-disc">Discretionary spending</h2><span class="pick-note">Monthly · fun money</span></div>
             <div class="row">
-              <label for="discInput">Additional flexible spending</label>
+              <label for="discInput">Flexible Spending</label>
               <span class="dollar-box">
                 <span class="sym">$</span>
-                <input type="number" id="discInput" min="0" max="3000" step="50" value="0" inputmode="numeric" aria-label="Discretionary spending in dollars per month" />
+                <input type="number" id="discInput" min="0" max="3000" step="50" value="1000" inputmode="numeric" aria-label="Discretionary spending in dollars per month" />
                 <span class="per">/ mo</span>
               </span>
             </div>
-            <input type="range" id="discSlider" min="0" max="3000" step="50" value="0" aria-label="Discretionary spending slider, dollars per month" />
+            <input type="range" id="discSlider" min="0" max="3000" step="50" value="1000" aria-label="Discretionary spending slider, dollars per month" />
             <div class="ticks mono"><span>$0</span><span>$1,500</span><span>$3,000</span></div>
-            <div class="hint">Use for spending beyond the annual categories. Copilot’s Flexible Spending allocation is $12,000 per year. This additional allowance starts at $0 to avoid overlap. Added on top of the category monthly total and counted in Year 1, steady state, and required take-home.</div>
+            <div class="hint">Your November Copilot Flexible Spending budget is $1,000 per month ($12,000 per year).</div>
           </section>
 
           <footer class="foot">
@@ -845,6 +845,11 @@
         }
 
         var splitAmounts = new Map();
+        // Allocate the Copilot gas budget within each bundled car estimate.
+        document.querySelectorAll('input[name="car"]').forEach(function (car) {
+          splitAmounts.set(car.value + "Gas", 400);
+        });
+        splitAmounts.set("car-capLoan payment", 861);
         function renderCosts(group) {
           var selected = document.querySelector('input[name="' + group + '"]:checked');
           if (!selected) return;
