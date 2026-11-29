@@ -492,6 +492,7 @@
         <div class="preset-row" id="presetRow">
           <button type="button" class="preset-btn" data-preset="statusquo">Status quo</button>
           <button type="button" class="preset-btn" data-preset="sensible">Sensible</button>
+          <button type="button" class="preset-btn" data-preset="currentPlan">M340i + Chorus</button>
           <button type="button" class="preset-btn" data-preset="m4path">M4 path</button>
           <button type="button" class="preset-btn" data-preset="everything">Everything</button>
         </div>
@@ -767,6 +768,7 @@
         var PRESETS = {
           statusquo: { radio: { car: "car-cap", housing: "house-sunnyvale", tikka: "tikka-skip" }, checks: [] },
           sensible: { radio: { car: "car-refresh", housing: "house-sunnyvale", tikka: "tikka-viperhd" }, checks: ["health-invisalign", "events-veld", "events-illenium", "events-projector"] },
+          currentPlan: { radio: { car: "car-refresh", housing: "house-chorus", tikka: "tikka-viperhd" }, checks: ["health-tattoo", "health-invisalign", "events-veld", "events-illenium", "events-projector"] },
           m4path: { radio: { car: "car-m4new", housing: "house-chorus", tikka: "tikka-viperhd" }, checks: ["health-tattoo", "health-invisalign", "events-veld", "events-illenium", "events-projector"] },
           everything: { radio: { car: "car-m4new", housing: "house-chorus", tikka: "tikka-viperhd" }, checks: ["health-invisalign", "health-chin", "health-tattoo", "events-veld", "events-illenium", "events-projector", "events-edc"] }
         };
@@ -1328,7 +1330,7 @@
 
         region.addEventListener("change", recalc);
         vehicleBase.addEventListener("input", recalc);
-        applyPreset("m4path");
+        applyPreset("currentPlan");
       })();
     </script>
   </body>
