@@ -244,8 +244,62 @@
     $("lifeActualRate").textContent=pct(lifestyleSavingsRate(base,annual,include401k));
     $("lifeAnnualSavings").textContent=money(row.totalSavings);
   }
+  function summaryTable(id) {
+    return Array.from(document.querySelectorAll(`#${id} tr`)).map((row) => Array.from(row.cells).map((cell) => cell.textContent.trim()).join(" | ")).filter(Boolean).join("\n");
+  }
+  function updateSummaryText() {
+    const labels = (id) => ({careerInflation:"Wealth display",lifeSavingsTarget:"Target savings rate",lifeInclude401k:"Count 401(k) toward savings target"})[id] || document.querySelector(`label[for="${id}"]`)?.textContent.trim() || id;
+    const value = (id) => {
+      const el = $(id);
+      if (!el) return "";
+      if (el.type === "checkbox") return el.checked ? "Included" : "Not included";
+      if (el.tagName === "SELECT") return el.options[el.selectedIndex]?.textContent.trim() || el.value;
+      return el.value;
+    };
+    const lifestyleIds = ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet"];
+    const inputIds = [...ids.filter((id) => !id.startsWith("life")), "careerInflation", "lifeSavingsTarget", "lifeInclude401k"];
+    const kpis = Array.from(document.querySelectorAll(".career-kpi")).map((item) => {
+      const label = item.querySelector("span")?.textContent.trim();
+      const result = item.querySelector("strong")?.textContent.trim();
+      return label && result ? `${label}: ${result}` : "";
+    }).filter(Boolean);
+    const lines = [
+      "COMPENSATION & LIFESTYLE PLANNER",
+      `Generated: ${new Date().toLocaleString()}`,
+      "",
+      "MONTHLY LIFESTYLE COSTS",
+      ...lifestyleIds.map((id) => `${labels(id)}: ${money(read(id))}/month`),
+      `Monthly lifestyle total: ${money(upperLifestyleMonthly())}`,
+      `Annualized lifestyle cost: ${money(upperLifestyleMonthly() * 12)}`,
+      `Pay comparison budget applied: ${money(read("careerSpend"))}/year (${money(read("careerSpend") / 12)}/month). If this differs from the detailed cost total, use “Apply monthly lifestyle to comparison” to sync them.`,
+      "",
+      "CALCULATOR SETUP",
+      ...inputIds.map((id) => `${labels(id)}: ${value(id)}`),
+      "",
+      "CURRENT CALCULATED SUMMARY",
+      ...kpis,
+      "",
+      "COMPENSATION CHECKPOINTS",
+      summaryTable("careerPayTable"),
+      "",
+      "FOUR-YEAR CAREER PATHS",
+      summaryTable("careerPathTable"),
+      "",
+      "LONG-TERM WEALTH MILESTONES",
+      summaryTable("careerAgeTable"),
+      "",
+      "EQUITY ANALYSIS",
+      $("careerEquitySummary").textContent.trim(),
+      ...[500000000,1000000000,5000000000].map((exit) => `At illustrative company value ${money(exit)}: ${money(allGrantValue(exit).afterTax)} after tax across configured grants.`),
+      "",
+      "METHOD AND LIMITS",
+      ...Array.from(document.querySelectorAll(".career-assumptions p")).map((paragraph) => paragraph.textContent.trim()),
+      "This browser tool does not connect to financial accounts. It stores editable values in this browser only."
+    ];
+    $("careerSummaryText").value = lines.filter((line) => line !== undefined).join("\n");
+  }
   function update() {
-    updateLifestyle(); updatePay(); updateEquity(); updateCareer(); persist();
+    updateLifestyle(); updatePay(); updateEquity(); updateCareer(); updateSummaryText(); persist();
   }
   function applyLifestyle() {
     set("careerSpend",Math.round(upperLifestyleMonthly()*12));
@@ -305,5 +359,16 @@
     document.querySelectorAll("[data-career-pane-content]").forEach((p)=>p.hidden=p.dataset.careerPaneContent!==b.dataset.careerPane);
   }));
   $("careerExport").addEventListener("click",exportCsv);
+  $("careerCopySummary").addEventListener("click", async () => {
+    const summary = $("careerSummaryText");
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(summary.value);
+      else { summary.focus(); summary.select(); if (!document.execCommand("copy")) throw new Error("Copy unavailable"); }
+      $("careerCopyStatus").textContent = "Full summary copied. Paste it wherever you need it.";
+    } catch (_) {
+      summary.focus(); summary.select();
+      $("careerCopyStatus").textContent = "Select the summary text and copy it.";
+    }
+  });
   update();
 })();
