@@ -1,4 +1,12 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Interactive compensation and lifestyle planning tool with editable sample assumptions."><title>Compensation &amp; Lifestyle Planner</title><style>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Financial Configurator</title>
+    <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 
       :root {
@@ -461,24 +469,929 @@
       .career-assumptions {border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
       .career-assumptions summary {cursor:pointer;font-weight:600}
       .career-links a {color:var(--accent)}
-      .career-summary-copy textarea {width:100%;box-sizing:border-box;min-height:320px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--ink);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
       @media(max-width:800px) {.career-grid,.career-summary {grid-template-columns:repeat(2,minmax(0,1fr))}.career-chart-grid {grid-template-columns:1fr}}
       @media(max-width:800px) {.career-thesis {grid-template-columns:1fr}}
       @media(max-width:460px) {.career-grid,.career-summary {grid-template-columns:1fr 1fr}.career-input input {font-size:15px}}
-    </style></head><body><main class="wrap"><header class="intro"><div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Financial planning tool</div><h1>Compensation &amp; lifestyle planner</h1><p>Compare pay, expenses, savings, equity scenarios, and long-term outcomes. All starting values are generic examples you can edit.</p></header><section class="career" id="career-analysis" aria-labelledby="careerTitle">
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Personal ledger</div>
+        <h1>Your spending plan</h1>
+        <p>Compare your choices and see the income you need to meet your savings goal.</p>
+        <div class="headline-total"><span>Year 1 · required post-tax income</span><strong id="headlineIncome"></strong><small>per year after tax and 401(k)</small><b>Required pre-tax salary · <output id="heroGross"></output></b><small>Sales tax added to purchases · <output id="heroTax"></output></small></div>
+      </header>
+      <section class="group priority" aria-labelledby="priorityTitle">
+        <div class="group-head"><h2 id="priorityTitle">Your priorities</h2><span class="pick-note">Year 1</span></div>
+          <div class="savings">
+            <div class="row">
+              <label for="rateInput">Total savings target</label>
+              <span class="rate-box">
+                <input type="number" id="rateInput" min="0" max="100" step="1" value="50" inputmode="numeric" aria-label="Savings rate in percent" />
+                <span class="pct">%</span>
+              </span>
+            </div>
+            <input type="range" id="rateSlider" min="0" max="100" step="1" value="50" aria-label="Savings rate slider" />
+            <div class="hint">Target for combined cash and 401(k) savings, measured against the paycheck you receive after taxes and the 401(k) deduction.</div>
+            <div class="stat-row">Annual employee 401(k)<strong>$24,500</strong></div>
+            <div class="stat-row">Additional cash savings · Year 1<strong id="cashFirst"></strong></div>
+            <div class="stat-row">Additional cash savings · steady state<strong id="cashLater"></strong></div>
+            <div class="stat-row">Aggregate savings · Year 1<strong id="aggregateFirst"></strong></div>
+            <div class="stat-row">Aggregate savings · steady state<strong id="aggregateLater"></strong></div>
+            <div class="hint">Your 401(k) counts first. If it already covers the target, additional cash savings are $0.</div>
+            <div class="warn" id="rateWarn">A 100% total savings target requires the 401(k) contribution to cover annual spending.</div>
+          </div>
+        <div class="income-sliders">
+          <div><label for="priorityIncome">Annual take-home pay <strong id="priorityPay"></strong></label>
+            <input id="priorityIncome" type="range" min="0" max="500000" step="1" value="120000"></div>
+          <div><label for="priorityGross">Annual gross salary <strong id="priorityGrossPay"></strong></label>
+            <input id="priorityGross" type="range" step="1"></div>
+        </div>
+        <div class="stat-row"><span>Upfront cash for all selections</span><strong id="upfrontTotal"></strong></div>
+        <small>Assumes all listed one-time costs are due together. Excludes recurring bills and unquoted deposits.</small>
+        <label for="cashAvailable">Cash available for purchases ($)
+          <input id="cashAvailable" type="number" min="0" step="0.01" placeholder="Optional">
+        </label>
+        <small id="cashGap"></small>
+        <p id="prioritySummary" aria-live="polite"></p>
+        <small>Drag the numbered handles to rank categories, highest first. If its full selection exceeds the remaining budget, it is skipped and the next category is considered.</small>
+        <div id="priorityRows"></div>
+      </section>
+
+      <section class="tax-settings" aria-label="Regional tax settings">
+        <label>Residence and spending region <select id="region"><option value="ca">Sunnyvale, CA · 9.75%</option><option value="wa">Bellevue, WA · 10.30%</option></select></label>
+        <details><summary>Tax assumptions</summary>
+          <p>Q4 2026 estimates use the selected city’s standard retail rate on goods delivered there. Car upgrades are modeled as taxable parts. The Bellevue estimate also taxes tattoo services. Displayed purchase totals include estimated tax.</p>
+          <p>Rent, existing loans and dental treatment use the quoted payments. Travel, surgery abroad, event tickets and hotel fees use the listed amounts as final prices. Discretionary spending is a monthly budget including tax.</p>
+          <p>Vehicle quotes assume sales tax is already financed. If the dealer collects it separately, enter the taxable vehicle price below the selected vehicle. The estimate adds it to first-year cash costs.</p>
+          <p>Rates: <a href="https://cdtfa.ca.gov/taxes-and-fees/rates.aspx">California CDTFA</a> · <a href="https://dor.wa.gov/taxes-rates/sales-use-tax-rates/local-sales-use-tax">Washington DOR</a> · <a href="https://dor.wa.gov/taxes-rates/other-taxes/motor-vehicle-salesuse-tax">Washington vehicle tax</a>.</p>
+        </details>
+      </section>
+      <p><a href="#annual-spending">Food, shopping, travel &amp; other annual budgets ↓</a></p>
+      <section class="presets" aria-label="Presets">
+        <span class="label">Presets</span>
+        <div class="preset-row" id="presetRow">
+          <button type="button" class="preset-btn" data-preset="statusquo">Status quo</button>
+          <button type="button" class="preset-btn" data-preset="sensible">Sensible</button>
+          <button type="button" class="preset-btn" data-preset="currentPlan">M340i + Chorus</button>
+          <button type="button" class="preset-btn" data-preset="m4path">M4 path</button>
+          <button type="button" class="preset-btn" data-preset="everything">Everything</button>
+        </div>
+      </section>
+
+      <div class="layout">
+        <div class="config" id="config">
+          <!-- CAR -->
+          <section class="group" aria-labelledby="g-car">
+            <div class="group-head"><h2 id="g-car">Car</h2><span class="pick-note">Pick one</span></div>
+            <div class="options">
+              <label class="opt"><input type="radio" name="car" value="car-cap" data-one="0" data-mo="1884" data-label="Keep M340i, Capital One loan" />
+
+                <span class="text"><span class="name">Keep M340i — Capital One loan</span></span>
+                <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $1,884/mo</span></span></label>
+              <label class="opt"><input type="radio" name="car" value="car-refi" data-one="0" data-mo="1779" data-label="Keep M340i, Star One refi" />
+
+                <span class="text"><span class="name">Keep M340i — Star One refi</span></span>
+                <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $1,779/mo</span></span></label>
+              <label class="opt"><input type="radio" name="car" value="car-refresh" data-one="2930" data-mo="1779" data-label="Keep M340i + refresh subset (refi)" />
+
+                <span class="text"><span class="name">Keep M340i + refresh subset</span><br /><span class="note">On the refi</span></span>
+                <span class="costs mono"><span class="c1">$2,930</span><br /><span class="c2">once · $1,779/mo</span></span></label>
+              <label class="opt"><input type="radio" name="car" value="car-fullmod" data-one="13400" data-mo="1779" data-label="Keep M340i + full mod list (refi)" />
+
+                <span class="text"><span class="name">Keep M340i + full mod list</span><br /><span class="note">On the refi</span></span>
+                <span class="costs mono"><span class="c1">$13,400</span><br /><span class="c2">once · $1,779/mo</span></span></label>
+              <label class="opt"><input type="radio" name="car" value="car-m4new" data-one="30000" data-mo="3032" data-label="M4 Competition new ($30k down)" />
+
+                <span class="text"><span class="name">M4 Competition — new</span><br /><span class="note">$30,000 down</span></span>
+                <span class="costs mono"><span class="c1">$30,000</span><br /><span class="c2">once · $3,032/mo</span></span></label>
+              <label class="opt"><input type="radio" name="car" value="car-m4used" data-one="30000" data-mo="2913" data-label="M4 Competition used ($30k down assumed)" />
+
+                <span class="text"><span class="name">M4 Competition — used</span><br /><span class="note">$30,000 down assumed</span></span>
+                <span class="costs mono"><span class="c1">$30,000</span><br /><span class="c2">once · $2,913/mo</span></span></label>
+            </div>
+            <label id="vehicleTaxRow" hidden>Irvine, Orange County · 7.75% vehicle tax. Taxable vehicle price if tax is paid upfront ($)
+              <input id="vehicleBase" type="number" min="0" step="0.01" placeholder="0 if financed in quote">
+            </label>
+          <div class="ledger-detail"><h3>Car cost breakdown</h3><dl id="carTotals"></dl><details><summary>Itemize the monthly quote</summary><p>Enter the portions already included in this quote. The split assumes your Copilot gas budget of $400/month is included. Any remainder stays bundled.</p><label>Loan payment ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Loan payment"></label><label>Insurance ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Insurance"></label><label>Gas ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Gas"></label><label>Maintenance and repairs ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Maintenance and repairs"></label><label>Registration and parking ($/mo) <input type="number" min="0" step="0.01" data-split="car" data-label="Registration and parking"></label></details><small id="carNote"></small></div></section>
+
+          <!-- HOUSING -->
+          <section class="group" aria-labelledby="g-housing">
+            <div class="group-head"><h2 id="g-housing">Housing — your share</h2><span class="pick-note">Pick one</span></div>
+            <div class="options">
+              <label class="opt"><input type="radio" name="housing" value="house-sunnyvale" data-one="0" data-mo="1300" data-label="Sunnyvale (current)" />
+
+                <span class="text"><span class="name">Sunnyvale</span><br /><span class="note">Current</span></span>
+                <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $1,300/mo</span></span></label>
+              <label class="opt"><input type="radio" name="housing" value="house-sfroom" data-one="0" data-mo="1795" data-label="SF room + separate garage combo" />
+
+                <span class="text"><span class="name">SF room + separate garage combo</span></span>
+                <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $1,795/mo</span></span></label>
+              <label class="opt"><input type="radio" name="housing" value="house-southbay" data-one="0" data-mo="2500" data-label="South Bay luxury 2B2B split (deposit TBD)" />
+
+                <span class="text"><span class="name">South Bay luxury 2B2B — split</span><br /><span class="note">Deposit TBD</span></span>
+                <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $2,500/mo</span></span></label>
+              <label class="opt"><input type="radio" name="housing" value="house-chorus" data-one="0" data-mo="4100" data-label="Chorus #1402 split incl. parking + est. half utilities (deposit TBD)" />
+
+                <span class="text"><span class="name">Chorus #1402 — split</span><br /><span class="note">Incl. parking + est. half utilities · deposit TBD</span></span>
+                <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $4,100/mo</span></span></label>
+            </div>
+          <div class="ledger-detail"><h3>Housing cost breakdown</h3><dl id="housingTotals"></dl><details><summary>Itemize the monthly quote</summary><p>Enter the portions already included in this quote. The remainder stays bundled. Each scenario keeps its own split while this page is open.</p><label>Rent ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Rent"></label><label>Parking or garage ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Parking or garage"></label><label>Utilities ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Utilities"></label><label>Renters insurance ($/mo) <input type="number" min="0" step="0.01" data-split="housing" data-label="Renters insurance"></label></details><small id="housingNote"></small></div></section>
+
+          <!-- TIKKA -->
+          <section class="group" aria-labelledby="g-tikka">
+            <div class="group-head"><h2 id="g-tikka">Tikka T3x Super Varmint budget</h2><span class="pick-note">Pick one</span></div>
+            <div class="options">
+              <label class="opt"><input type="radio" name="tikka" value="tikka-skip" data-one="0" data-mo="0" data-label="Skip for now" />
+
+                <span class="text"><span class="name">Skip for now</span></span>
+                <span class="costs mono"><span class="c1">$0</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt"><input type="radio" name="tikka" value="tikka-pst" data-one="3050" data-mo="0" data-label="Viper PST Gen II now (ready-to-shoot total)" />
+
+                <span class="text"><span class="name">Viper PST Gen II — now</span><br /><span class="note">Ready-to-shoot total</span></span>
+                <span class="costs mono"><span class="c1">$3,050</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt"><input type="radio" name="tikka" value="tikka-matchpro" data-one="3143" data-mo="0" data-label="Match Pro ED now" />
+
+                <span class="text"><span class="name">Match Pro ED — now</span></span>
+                <span class="costs mono"><span class="c1">$3,143</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt"><input type="radio" name="tikka" value="tikka-viperhd" data-one="3314" data-mo="0" data-label="Viper HD at $900 target (price watch)" />
+
+                <span class="text"><span class="name">Viper HD at $900 target</span><br /><span class="note">Price watch</span></span>
+                <span class="costs mono"><span class="c1">$3,314</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt"><input type="radio" name="tikka" value="tikka-razor" data-one="3644" data-mo="0" data-label="Razor HD LHT at $1,200 target (price watch)" />
+
+                <span class="text"><span class="name">Razor HD LHT at $1,200 target</span><br /><span class="note">Price watch</span></span>
+                <span class="costs mono"><span class="c1">$3,644</span><br /><span class="c2">once · $0/mo</span></span></label>
+            </div>
+          <div class="ledger-detail"><h3>Selected budget</h3>
+              <div class="stat-row">Before tax <b id="budgetBase"></b></div>
+              <div class="stat-row">Sales tax added <b id="budgetTax"></b></div>
+              <div class="stat-row">Total including tax <b id="budgetTotal"></b></div>
+            </div>
+          </section>
+
+          <!-- HEALTH -->
+          <section class="group" aria-labelledby="g-health">
+            <div class="group-head"><h2 id="g-health">Health &amp; appearance</h2><span class="pick-note">Any combination</span></div>
+            <div class="options">
+              <label class="opt toggle"><input type="checkbox" name="health" value="health-invisalign" data-one="500" data-mo="308" data-label="Invisalign" />
+
+                <span class="text"><span class="name">Invisalign</span><br /><span class="note">Monthly runs ×30 months</span></span>
+                <span class="costs mono"><span class="c1">$500</span><br /><span class="c2">once · $308/mo</span></span></label>
+              <label class="opt toggle"><input type="checkbox" name="health" value="health-chin" data-one="7800" data-mo="0" data-label="Chin surgery (Seoul, travel extra)" />
+
+                <span class="text"><span class="name">Chin surgery</span><br /><span class="note">Seoul · travel extra</span></span>
+                <span class="costs mono"><span class="c1">$7,800</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt toggle"><input type="checkbox" name="health" value="health-tattoo" data-one="1300" data-mo="0" data-label="Tattoo" />
+
+                <span class="text"><span class="name">Tattoo</span></span>
+                <span class="costs mono"><span class="c1">$1,300</span><br /><span class="c2">once · $0/mo</span></span></label>
+            </div>
+          </section>
+
+          <!-- EVENTS -->
+          <section class="group" aria-labelledby="g-events">
+            <div class="group-head"><h2 id="g-events">Events &amp; gear</h2><span class="pick-note">Any combination</span></div>
+            <div class="options two-col">
+              <label class="opt toggle"><input type="checkbox" name="events" value="events-veld" data-one="330" data-mo="0" data-label="VELD layaway remaining" />
+
+                <span class="text"><span class="name">VELD layaway remaining</span></span>
+                <span class="costs mono"><span class="c1">$330</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt toggle"><input type="checkbox" name="events" value="events-illenium" data-one="210" data-mo="0" data-label="ILLENIUM NYE ticket" />
+
+                <span class="text"><span class="name">ILLENIUM NYE ticket</span></span>
+                <span class="costs mono"><span class="c1">$210</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt toggle"><input type="checkbox" name="events" value="events-projector" data-one="988" data-mo="0" data-label="Hisense projector" />
+
+                <span class="text"><span class="name">Hisense projector</span></span>
+                <span class="costs mono"><span class="c1">$988</span><br /><span class="c2">once · $0/mo</span></span></label>
+              <label class="opt toggle"><input type="checkbox" name="events" value="events-edc" data-one="312" data-mo="0" data-label="EDC hotel resort fee due at property" />
+
+                <span class="text"><span class="name">EDC hotel resort fee</span><br /><span class="note">Due at property</span></span>
+                <span class="costs mono"><span class="c1">$312</span><br /><span class="c2">once · $0/mo</span></span></label>
+            </div>
+          </section>
+
+<section class="group annual" id="annual-spending">
+<div class="group-head"><h2>Monthly spending</h2><span class="pick-note">USD / month</span></div>
+<p>Enter a typical month. Each amount is multiplied by 12 for the annual plan. Groceries, restaurants and drinks use the June–November Copilot average across all six calendar months. Gas outside the car quote uses the latest three-month average. Other defaults remain your November Copilot budgets. Travel starts at $0 because Copilot has no travel allowance. Selected tickets, projector and hotel fees count toward their matching budgets in Year 1.</p>
+<h3>Food & drink</h3>
+<label>Groceries<input aria-label="Groceries, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Groceries" value="104.41"></label>
+<label>Restaurants<input aria-label="Restaurants, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Restaurants" value="1287.42"></label>
+<label>Drinks<input aria-label="Drinks, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Drinks" value="259.26"></label>
+<h3>Shopping & entertainment</h3>
+<label>Shops<input aria-label="Shops, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Shops" value="200"></label>
+<label>Clothing<input aria-label="Clothing, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Clothing" value="100"></label>
+<label>Entertainment<input aria-label="Entertainment, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Entertainment" value="400"></label>
+<h3>Travel</h3>
+<label>Travel<input aria-label="Travel, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Travel" value="0"></label>
+<h3>Health & personal care</h3>
+<label>Gym<input aria-label="Gym, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Gym" value="30"></label>
+<label>Personal care<input aria-label="Personal care, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Personal care" value="60"></label>
+<h3>Subscriptions & cloud</h3>
+<label>Subscriptions<input aria-label="Subscriptions, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Subscriptions" value="50"></label>
+<label>Cloud providers and SaaS<input aria-label="Cloud providers and SaaS, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Cloud providers and SaaS" value="100"></label>
+<h3>Transport & other spending</h3>
+<label>Transport outside the car quote<input aria-label="Transport outside the car quote, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Transport outside the car quote" value="100"></label>
+<label>Loan repayment outside the car quote<input aria-label="Loan repayment outside the car quote, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Loan repayment outside the car quote" value="50"></label>
+<label>Gas outside the car quote<input aria-label="Gas outside the car quote, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Gas outside the car quote" value="606.91"></label><small>Copilot Gas averaged $505.82/month over June–November and $606.91/month in September–November (+20%). This field uses the higher recent average; it remains separate from the vehicle quote.</small>
+<label>Other<input aria-label="Other, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Other" value="0"></label>
+<label>Gambling<input aria-label="Gambling, dollars per month" type="number" min="0" step="0.01" data-annual data-category="Gambling" value="0"></label>
+<strong>Annual total <output id="annualTotal"></output></strong>
+<small id="coveredBudget"></small></section>
+          <!-- DISCRETIONARY -->
+          <section class="group disc" aria-labelledby="g-disc">
+            <div class="group-head"><h2 id="g-disc">Discretionary spending</h2><span class="pick-note">Monthly · fun money</span></div>
+            <div class="row">
+              <label for="discInput">Flexible Spending</label>
+              <span class="dollar-box">
+                <span class="sym">$</span>
+                <input type="number" id="discInput" min="0" max="3000" step="50" value="1000" inputmode="numeric" aria-label="Discretionary spending in dollars per month" />
+                <span class="per">/ mo</span>
+              </span>
+            </div>
+            <input type="range" id="discSlider" min="0" max="3000" step="50" value="1000" aria-label="Discretionary spending slider, dollars per month" />
+            <div class="ticks mono"><span>$0</span><span>$1,500</span><span>$3,000</span></div>
+            <div class="hint">Your November Copilot Flexible Spending budget is $1,000 per month ($12,000 per year).</div>
+          </section>
+
+          <footer class="foot">
+            <p>Take-home covers spending and any cash savings needed beyond the annual 401(k) contribution. Year 1 includes one-time costs above any matching annual allowance; steady state is the recurring run-rate once they're paid. Benchmarks: current take-home $120,000/yr, post-promo $240,000/yr.</p>
+          </footer>
+        </div>
+
+        <!-- RESULTS -->
+        <aside class="results" aria-label="Results">
+          <h2>What it takes</h2>
+          <p class="sub">Updates live as you pick.</p>
+
+          <div class="big-figure">
+            <div class="k">Required post-tax income — Year 1</div>
+            <div class="v mono"><span id="reqYear1">—</span> <small>/ yr</small></div>
+            <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqYear1Mo">—</span> / mo take-home</div><div class="stat-row">Required pre-tax salary <strong id="grossFirst"></strong></div>
+          </div>
+          <div class="big-figure" style="margin-top:14px;">
+            <div class="k">Required post-tax income — Steady state</div>
+            <div class="v mono" style="font-size:26px;"><span id="reqSteady">—</span> <small>/ yr</small></div>
+            <div class="mono" style="color:var(--muted); font-size:14px;"><span id="reqSteadyMo">—</span> / mo take-home</div><div class="stat-row">Required pre-tax salary <strong id="grossLater"></strong></div>
+          </div>
+
+          <section><h3>Year 1 tax estimate</h3>
+            <p class="sub" id="taxDetail"></p>
+            <small>2026 single W-2 estimate, standard deductions, income taxes, Social Security, Medicare, Additional Medicare Tax and California SDI. Excludes state credits and benefit deductions.</small>
+          </section>
+          <div class="stat-rows mono">
+            <div class="stat-row"><span class="k">Estimated sales tax added (included below)</span><span class="v" id="addedTax"></span></div>
+            <div class="stat-row"><span class="k">One-time cash</span><span class="v" id="statOneTime">—</span></div>
+            <div class="stat-row"><span class="k">Monthly — categories</span><span class="v" id="statCatMonthly">—</span></div>
+            <div class="stat-row"><span class="k">Annual budgets ÷ 12</span><span class="v" id="annualMonthly"></span></div>
+            <div class="stat-row"><span class="k">Monthly — discretionary</span><span class="v" id="statDisc">—</span></div>
+            <div class="stat-row"><span class="k">Monthly recurring total</span><span class="v" id="statMonthly">—</span></div>
+            <div class="stat-row"><span class="k">Year-1 spend</span><span class="v" id="statYear1">—</span></div>
+            <div class="stat-row"><span class="k">Steady-state spend / yr</span><span class="v" id="statSteady">—</span></div>
+          </div>
+
+          <div class="fit">
+            <h3>Does it fit your income?</h3>
+            <div class="fit-card">
+              <div class="bench"><span>Current take-home</span><span class="amt mono">$120,000/yr</span></div>
+              <div class="verdicts">
+                <div class="verdict" id="fitCurY1"><span class="when">Year 1</span><span class="say">—</span><span class="delta mono"></span></div>
+                <div class="verdict" id="fitCurSS"><span class="when">Steady state</span><span class="say">—</span><span class="delta mono"></span></div>
+              </div>
+            </div>
+            <div class="fit-card">
+              <div class="bench"><span>Post-promo take-home</span><span class="amt mono">$240,000/yr</span></div>
+              <div class="verdicts">
+                <div class="verdict" id="fitProY1"><span class="when">Year 1</span><span class="say">—</span><span class="delta mono"></span></div>
+                <div class="verdict" id="fitProSS"><span class="when">Steady state</span><span class="say">—</span><span class="delta mono"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="build-sheet">
+            <h3>Your configuration</h3>
+            <ul id="buildSheet"></ul>
+          </div>
+        </aside>
+      </div>
+      <section class="career" id="career-analysis" aria-labelledby="careerTitle">
         <div class="career-intro"><div><div class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Career capital</div><h2 id="careerTitle">Compensation, ownership &amp; optionality</h2><p>Compare liquid compensation with your lifestyle floor, diversified savings, startup ownership and later career options. Equity remains separate from paycheck income until a modeled liquidity event.</p></div><span class="career-badge">Local calculations · no account connection</span></div>
-        <div class="career-thesis" aria-label="Illustrative career scenarios"><article><h3>The upside case</h3><p>Compare a role across salary, benefits, equity, responsibilities, and future options. Model what matters to you with editable assumptions.</p></article><article><h3>Protect the life you want</h3><p>Start with recurring expenses and an accessible reserve. Compare each pay scenario against the editable lifestyle budget below.</p></article><article><h3>Make the thesis earn its place</h3><p>Promotion, future compensation, and equity liquidity are <strong>scenarios, not promises</strong>. Update the model when the assumptions change.</p></article></div>
-        <div class="career-controls" id="careerPresets" aria-label="Career scenario presets"><button type="button" data-career-preset="example-1">Example · $150K</button><button type="button" data-career-preset="example-2">Example · $200K</button><button type="button" data-career-preset="example-3">Example · $250K</button><button type="button" data-career-preset="example-4">Example · $300K</button><button type="button" data-career-preset="company-a-1">Example · $350K</button><button type="button" data-career-preset="company-a-2">Example · $400K</button><button type="button" id="careerExport">Export full planning snapshot (CSV)</button></div>
+        <div class="career-thesis" aria-label="Conditional Straiker career thesis"><article><h3>The upside case</h3><p>Straiker can be a <strong>lifestyle-preserving career upgrade</strong> if senior cash compensation rises, the role builds portable AI capability, and the equity grant has meaningful verified ownership. The bet is on three engines: salary, ownership, and human capital.</p></article><article><h3>Protect the life you want</h3><p>Model the recurring budget and accessible reserve first. <span id="careerCostThesis">The cost and compensation thesis updates from the lifestyle inputs below.</span></p></article><article><h3>Make the thesis earn its place</h3><p>Promotion, frontier-lab access, a $600K+ future package, and equity liquidity are <strong>scenarios, not promises</strong>. Confirm substantive RL/capability work, compensation path, board-approved grant terms, and sustainable hours as you go.</p></article></div>
+        <div class="career-controls" id="careerPresets" aria-label="Career scenario presets"><button type="button" data-career-preset="current">Current Straiker</button><button type="button" data-career-preset="senior-low">Senior · $300K</button><button type="button" data-career-preset="senior-mid">Senior · $350K</button><button type="button" data-career-preset="senior-high">Senior · $400K</button><button type="button" data-career-preset="snap-l4">Snap L4 · $450K</button><button type="button" data-career-preset="snap-l5">Snap L5 · $675K</button><button type="button" id="careerExport">Export comparison CSV</button></div>
         <div class="career-grid">
-          <div class="career-input"><label for="careerBase">Annual base salary · USD</label><input id="careerBase" type="number" min="0" step="5000"></div><div class="career-input"><label for="careerSpend">Annual cost budget including spending allowance · USD</label><input id="careerSpend" type="number" min="0" step="1200"></div><div class="career-input"><label for="careerLiquid">Liquid assets · USD</label><input id="careerLiquid" type="number" min="0" step="5000"></div><div class="career-input"><label for="careerUpfront">Planned one-time purchases · USD</label><input id="careerUpfront" type="number" min="0" step="1000"></div>
+          <div class="career-input"><label for="careerBase">Annual base salary · USD</label><input id="careerBase" type="number" min="0" step="5000"></div><div class="career-input"><label for="careerSpend">Annual lifestyle budget · USD</label><input id="careerSpend" type="number" min="0" step="1200"></div><div class="career-input"><label for="careerLiquid">Liquid assets · USD</label><input id="careerLiquid" type="number" min="0" step="5000"></div><div class="career-input"><label for="careerUpfront">Planned one-time purchases · USD</label><input id="careerUpfront" type="number" min="0" step="1000"></div>
           <div class="career-input"><label for="careerReserve">Accessible reserve target · USD</label><input id="careerReserve" type="number" min="0" step="5000"></div><div class="career-input"><label for="career401k">Employee 401(k) · USD/year</label><input id="career401k" type="number" min="0" max="24500" step="500"></div><div class="career-input"><label for="careerOptions">Options · initial grant</label><input id="careerOptions" type="number" min="0" step="1000"></div><div class="career-input"><label for="careerStrike">Strike · USD/share</label><input id="careerStrike" type="number" min="0" step="0.01"></div>
           <div class="career-input"><label for="careerCap">Fully diluted shares at grant</label><input id="careerCap" type="number" min="1" step="1000000"></div><div class="career-input"><label for="careerDilution">Future dilution · %</label><input id="careerDilution" type="number" min="0" max="99" step="5" value="40"></div><div class="career-input"><label for="careerTax">Illustrative equity tax · %</label><input id="careerTax" type="number" min="0" max="95" step="1" value="36"></div><div class="career-input"><label for="careerReturn">Annual portfolio return · %</label><input id="careerReturn" type="number" min="-99" max="100" step="1" value="7"></div>
         </div>
         <div class="career-controls"><button type="button" class="active" data-career-pane="pay">Pay &amp; savings</button><button type="button" data-career-pane="equity">Equity &amp; negotiation</button><button type="button" data-career-pane="career">Career paths &amp; wealth</button><label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)">Wealth <select id="careerInflation"><option value="nominal">Nominal dollars</option><option value="real">Today's dollars · 3% inflation</option></select></label></div>
         <div class="career-summary" aria-live="polite"><div class="career-kpi"><span>Monthly take-home after taxes &amp; 401(k)</span><strong id="careerTakeHome">—</strong></div><div class="career-kpi"><span>Cash surplus after lifestyle</span><strong id="careerCashSurplus">—</strong></div><div class="career-kpi"><span>Annual savings incl. 401(k)</span><strong id="careerAnnualSavings">—</strong></div><div class="career-kpi"><span>Reserves after planned purchases</span><strong id="careerReserveAfter">—</strong></div><div class="career-kpi"><span>Investable assets after reserve &amp; purchases</span><strong id="careerInvestable">—</strong></div></div>
-        <div class="career-pane" data-career-pane-content="pay"><article class="career-chart" style="margin:14px 0"><h3>Privacy and sample values</h3><p>This public tool does not connect to financial accounts. It starts with generic editable examples. Your entries stay in this browser through local storage; avoid entering sensitive account details on a public device.</p></article><article class="career-chart" style="margin:14px 0"><h3>Sample monthly lifestyle</h3><p>Edit expenses for any location or pay target. The expense slider sets minimum headroom over listed expenses (default 20%). The savings slider sets the minimum share of modeled income to save (default 20%, with 401(k) counted when selected). They are separate floors; the expense allowance is included once in costs.</p><div class="career-grid"><div class="career-input"><label for="lifeRent">Monthly rent · sample</label><input id="lifeRent" type="number" min="0" step="100" value="2500"></div><div class="career-input"><label for="lifeParking">Parking · sample</label><input id="lifeParking" type="number" min="0" step="50" value="150"></div><div class="career-input"><label for="lifeUtilities">Utilities and insurance · sample</label><input id="lifeUtilities" type="number" min="0" step="25" value="250"></div><div class="career-input"><label for="lifeVehicle">Vehicle costs · excludes fuel</label><input id="lifeVehicle" type="number" min="0" step="50" value="500"></div><div class="career-input"><label for="lifeLiving">Food and dining · sample</label><input id="lifeLiving" type="number" min="0" step="25" value="800"></div><div class="career-input"><label for="lifeDental">Health costs · sample</label><input id="lifeDental" type="number" min="0" step="25" value="0"></div><div class="career-input"><label for="lifeDiscretionary">Discretionary · sample</label><input id="lifeDiscretionary" type="number" min="0" step="100" value="700"></div><div class="career-input"><label for="lifeTravel">Travel</label><input id="lifeTravel" type="number" min="0" step="100" value="300"></div><div class="career-input"><label for="lifeBuffer">Other / irregular monthly costs</label><input id="lifeBuffer" type="number" min="0" step="50" value="300"></div><div class="career-input"><label for="lifeGas">Fuel · sample</label><input id="lifeGas" type="number" min="0" step="25" value="150"></div><div class="career-input"><label for="lifeExpenseBufferRate">Minimum expense headroom · <output id="lifeExpenseBufferValue">20%</output></label><input id="lifeExpenseBufferRate" type="range" min="20" max="50" step="1" value="20"></div><div class="career-input"><label for="lifeHealthClub">Optional health club fee</label><input id="lifeHealthClub" type="number" min="0" step="25" value="0"></div><div class="career-input"><label for="lifeStorage">Optional storage</label><input id="lifeStorage" type="number" min="0" step="25" value="0"></div><div class="career-input"><label for="lifePet">Optional pet rent</label><input id="lifePet" type="number" min="0" step="10" value="0"></div><div class="career-input"><label for="lifeSavingsTarget">Minimum savings rate · <output id="lifeSavingsTargetValue">20%</output></label><input id="lifeSavingsTarget" type="range" min="20" max="80" step="1" value="20"></div><label class="career-input" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="lifeInclude401k" checked> Count 401(k) toward target savings rate</label></div><div class="career-controls"><button type="button" id="lifeApply">Apply monthly lifestyle to comparison</button></div><p class="career-note">All amounts are editable planning inputs, not live quotes. The expense slider sets minimum headroom over listed expenses (default 20%). The savings slider sets the minimum share of modeled income to save (default 20%, with 401(k) counted when selected). They are separate floors; the expense allowance is included once in costs. Click Apply to sync the buffered total with pay comparisons. Calculations use illustrative California tax assumptions.</p><p id="careerCostThesis" class="career-note" aria-live="polite"></p><div class="career-summary"><div class="career-kpi"><span>Listed monthly expenses</span><strong id="lifeBaseTotal">—</strong></div><div class="career-kpi"><span id="lifeExpenseBufferLabel">20% expense headroom</span><strong id="lifeExpenseBufferTotal">—</strong></div><div class="career-kpi"><span>Buffered monthly cost</span><strong id="lifeTotal">—</strong></div><div class="career-kpi"><span>Base needed · selected savings floor</span><strong id="lifeRequiredBase">—</strong></div><div class="career-kpi"><span>Base needed · 50% savings case</span><strong id="life50RequiredBase">—</strong></div><div class="career-kpi"><span>Monthly cash savings at current base</span><strong id="lifeCashSavings">—</strong></div><div class="career-kpi"><span>Savings rate at current base</span><strong id="lifeActualRate">—</strong></div><div class="career-kpi"><span>Annual diversified savings</span><strong id="lifeAnnualSavings">—</strong></div></div></article><div class="career-chart-grid"><article class="career-chart"><h3>Monthly paycheck allocation</h3><p>Base pay only; bonus excluded. Any cash deficit is shown.</p><div id="careerChartPay"></div></article><article class="career-chart"><h3>Annual diversified savings by base</h3><p>Cash surplus plus employee 401(k); thresholds at $50K, $100K and $150K.</p><div id="careerChartSavings"></div></article></div><h3 style="margin:20px 0 4px">Compensation checkpoints</h3><div class="career-table-wrap"><table class="career-table"><thead><tr><th>Base</th><th>Monthly take-home</th><th>Cash surplus/year</th><th>401(k)</th><th>Total savings/year</th><th>Conventional savings rate</th><th>Savings target check</th></tr></thead><tbody id="careerPayTable"></tbody></table></div><p class="career-note">Conventional savings rate = (cash surplus + 401(k)) ÷ (take-home + 401(k)). The expense allowance sets cost headroom; savings are measured separately against modeled income. The 50% savings case is shown separately from the minimum 20% default.</p></div>
-        <div class="career-pane" data-career-pane-content="equity" hidden><div class="career-grid"><div class="career-input"><label for="careerExit">Illustrative exit value · USD</label><input id="careerExit" type="number" min="0" step="100000000" value="1000000000"></div><div class="career-input"><label for="careerVested">Vested grant at exit · %</label><input id="careerVested" type="number" min="0" max="100" step="5" value="100"></div><div class="career-input"><label for="careerPreference">Preference/common haircut · %</label><input id="careerPreference" type="number" min="0" max="99" step="5" value="0"></div><div class="career-input"><label for="careerSalaryTrade">Additional base · USD/year</label><input id="careerSalaryTrade" type="number" min="0" step="5000" value="25000"></div><div class="career-input"><label for="careerExtraOptions">Alternative options</label><input id="careerExtraOptions" type="number" min="0" step="1000" value="0"></div><div class="career-input"><label for="careerSuccess">Illustrative success probability · %</label><input id="careerSuccess" type="number" min="0" max="100" step="5" value="20"></div><div class="career-input"><label for="careerExitYear">Liquidity year from now</label><input id="careerExitYear" type="number" min="1" max="15" step="1" value="4"></div><div class="career-input"><label for="careerInflationRate">Inflation · %/year</label><input id="careerInflationRate" type="number" min="0" max="20" step="0.5" value="3"></div></div><h3>Separate grants</h3><p class="career-note">Add refreshers or later grants with their own option count, strike, share denominator, vesting and dilution.</p><div class="career-grid"><div class="career-input"><label for="grant2Options">Grant 2 · options</label><input id="grant2Options" type="number" value="0" min="0" step="1000"></div><div class="career-input"><label for="grant2Strike">Grant 2 · strike</label><input id="grant2Strike" type="number" value="0" min="0" step="0.01"></div><div class="career-input"><label for="grant2Cap">Grant 2 · fully diluted shares</label><input id="grant2Cap" type="number" value="100000000" min="1" step="1000000"></div><div class="career-input"><label for="grant2Dilution">Grant 2 · dilution %</label><input id="grant2Dilution" type="number" value="40" min="0" max="99" step="5"></div><div class="career-input"><label for="grant2Vested">Grant 2 · vested %</label><input id="grant2Vested" type="number" value="100" min="0" max="100" step="5"></div><div class="career-input"><label for="grant3Options">Grant 3 · options</label><input id="grant3Options" type="number" value="0" min="0" step="1000"></div><div class="career-input"><label for="grant3Strike">Grant 3 · strike</label><input id="grant3Strike" type="number" value="0" min="0" step="0.01"></div><div class="career-input"><label for="grant3Cap">Grant 3 · fully diluted shares</label><input id="grant3Cap" type="number" value="100000000" min="1" step="1000000"></div><div class="career-input"><label for="grant3Dilution">Grant 3 · dilution %</label><input id="grant3Dilution" type="number" value="40" min="0" max="99" step="5"></div><div class="career-input"><label for="grant3Vested">Grant 3 · vested %</label><input id="grant3Vested" type="number" value="100" min="0" max="100" step="5"></div></div><p id="careerEquitySummary" class="career-note" aria-live="polite"></p><div class="career-chart-grid"><article class="career-chart"><h3>Negotiation emphasis</h3><p>Illustrative discussion prompt; there is no universal cash-versus-equity formula.</p><div id="careerChartPriority"></div></article><article class="career-chart"><h3>After-tax proceeds by company value</h3><p>Vested options after dilution, strike, tax and preference haircut.</p><div id="careerChartEquity"></div></article><article class="career-chart"><h3>$25K base versus 25K options</h3><p>Four years of invested after-tax salary versus conditional and probability-weighted option value. Values are editable examples, not forecasts.</p><div id="careerChartTrade"></div></article></div></div>
-        <div class="career-pane" data-career-pane-content="career" hidden><div class="career-grid"><div class="career-input"><label for="careerSnapStart">Company A starting base · USD</label><input id="careerSnapStart" type="number" value="150000" step="5000"></div><div class="career-input"><label for="careerSnapL4">Company A higher base from year 2</label><input id="careerSnapL4" type="number" value="220000" step="5000"></div><div class="career-input"><label for="careerSnapL5">Company A later base</label><input id="careerSnapL5" type="number" value="280000" step="5000"></div><div class="career-input"><label for="careerPremium">Annual post-transition savings premium</label><input id="careerPremium" type="number" value="50000" step="25000"></div><div class="career-input"><label for="careerAge">Current age</label><input id="careerAge" type="number" value="27" min="18" max="80"></div><div class="career-input"><label for="careerBonus">One-time bonus · gross</label><input id="careerBonus" type="number" value="0" min="0" step="2500"></div><div class="career-input"><label for="careerPromotionBase">Modeled promoted base</label><input id="careerPromotionBase" type="number" value="200000" min="0" step="5000"></div><div class="career-input"><label for="careerStartingAt27">Invested portfolio at age 27</label><input id="careerStartingAt27" type="number" value="25000" min="0" step="25000"></div><div class="career-input"><label for="careerSavingsAfter27">Invested employment savings after age 27</label><input id="careerSavingsAfter27" type="number" value="50000" step="25000"></div><div class="career-input"><label for="careerPayout1">Net payout at age 27</label><input id="careerPayout1" type="number" value="0" min="0" step="250000"></div><div class="career-input"><label for="careerPayout2">Net payout at age 32</label><input id="careerPayout2" type="number" value="0" min="0" step="250000"></div><div class="career-input"><label for="careerPayout3">Net payout at age 37</label><input id="careerPayout3" type="number" value="0" min="0" step="250000"></div></div><div class="career-chart-grid"><article class="career-chart"><h3>Opportunity cost by promotion timing</h3><p>Four-year Company A lead/(shortfall), including modeled reserve balances, across promotion timing and base salary.</p><div id="careerChartGap"></div></article><article class="career-chart"><h3>Liquid wealth to age 45</h3><p>Private equity enters only as an after-tax payout; starting reserves stay separate.</p><div id="careerChartWealth"></div></article><article class="career-chart"><h3>Age-40 career premium sensitivity</h3><p>Annual invested compensation premium and net equity payout scenarios.</p><div id="careerChartPremium"></div></article><article class="career-chart"><h3>Illustrative exit needed to offset Company A lead</h3><p>Editable grant assumptions; no exit valuation is assigned a probability.</p><div id="careerChartBreakEven"></div></article></div><h3 style="margin:20px 0 4px">Long-horizon milestones · real/nominal selector above</h3><div class="career-table-wrap"><table class="career-table"><thead><tr><th>Annual invested career premium</th><th>Age 30</th><th>Age 35</th><th>Age 40</th></tr></thead><tbody id="careerAgeTable"></tbody></table></div><h3 style="margin:20px 0 4px">Four-year path comparison</h3><div class="career-table-wrap"><table class="career-table"><thead><tr><th>Path</th><th>Year 1</th><th>Year 2</th><th>Year 3</th><th>Year 4</th><th>Invested portfolio</th><th>Accessible reserves</th><th>Unfunded expenses</th><th>Gap to Company A</th></tr></thead><tbody id="careerPathTable"></tbody></table></div><p class="career-note">“Unfunded expenses” records the portion of an ongoing cash deficit that exceeds the modeled reserve. It is not a borrowing forecast; no debt interest is modeled.</p></div>
-        <article class="career-chart career-summary-copy" aria-labelledby="careerSummaryHeading"><h3 id="careerSummaryHeading">Copyable calculation summary</h3><p>One text block with your monthly cost breakdown, all calculator inputs, tax assumptions, take-home and savings, equity scenarios, pay checkpoints, and long-term career outputs.</p><textarea id="careerSummaryText" aria-label="Full compensation and cost summary" rows="18" readonly></textarea><div class="career-controls"><button type="button" id="careerCopySummary">Copy full summary</button><span id="careerCopyStatus" role="status" aria-live="polite"></span></div></article>
-        <details class="career-assumptions"><summary>Assumptions, limitations &amp; sources</summary><p class="career-note">Taxes use 2026 single-filer federal brackets and standard deduction, 2026 California brackets and standard deduction, employee Social Security/Medicare, Additional Medicare Tax, and California SDI at 1.3% without a wage ceiling. It also uses the 2026 $24,500 employee 401(k) limit. Planning estimate excludes state exemption credits, benefits, HSA/FSA deductions, itemized deductions and withholding effects. Equity tax is a configurable effective rate; ISO/NSO treatment, AMT, exercise timing, QSBS, capital gains, escrow, liquidation preferences and tax residency can change proceeds.</p><p class="career-note">Option counts, strike prices, share counts, and future grants are editable hypothetical inputs, not tied to any employer or offer.</p><p class="career-note">Advertised/recruiter salary ranges do not guarantee internal promotion or compensation. Company A levels, returns, career premiums and exit paths are assumptions, not forecasts. Starting invested assets deduct planned purchases and reserve; reserve dollars remain accessible but do not compound here.</p><p class="career-note career-links">Sources: <a href="https://www.irs.gov/publications/p505">IRS 2026 tax brackets and standard deduction</a> · <a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-401k-and-profit-sharing-plan-contribution-limits">IRS 401(k) limit</a> · <a href="https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html">California FTB brackets/deduction</a> · <a href="https://edd.ca.gov/en/disability/Contribution_Rates_and_Benefit_Amounts">California EDD SDI</a>.</p></details>
-      </section></main><script src="career-model.js?v=savings-buffer-v4"></script><script src="career-analysis.js?v=savings-buffer-v4"></script></body></html>
+        <div class="career-pane" data-career-pane-content="pay"><article class="career-chart" style="margin:14px 0"><h3>Observed spending · June–November 2026</h3><p>Copilot’s six-calendar-month average, with Rent and the parent Car Stuff category excluded to prevent double counting: <strong id="careerObservedExCarHousing">—</strong>/month. All recorded categories averaged <strong id="careerObservedAll">—</strong>/month (Rent <span id="careerObservedHousing">—</span>; Car Stuff <span id="careerObservedCar">—</span>). Food &amp; Drink averaged <span id="careerObservedFood">—</span>/month, with Drinks separately at <span id="careerObservedDrinks">—</span>. Gas ran <span id="careerObservedGas6">—</span>/month for six months and <span id="careerObservedGas">—</span>/month over the latest three months. Drinks are categorized separately from Food &amp; Drink and remain within the $1,500 discretionary allowance. This includes $11,804 in Car Stuff in July and no Rent entry in August, so use it as a record-based reference, not a clean recurring run rate.</p></article><article class="career-chart" style="margin:14px 0"><h3>Upper-end reasonable lifestyle</h3><p>Premium apartment, M4 Competition xDrive, frequent travel, generous spending, and a contingency buffer. Edit the monthly allowances, then apply them to the compensation comparison.</p><div class="career-grid"><div class="career-input"><label for="lifeRent">1-bedroom rent · listed from Jan 2, 2027</label><input id="lifeRent" type="number" min="0" step="100" value="4850"></div><div class="career-input"><label for="lifeParking">Garage parking</label><input id="lifeParking" type="number" min="0" step="50" value="550"></div><div class="career-input"><label for="lifeUtilities">Utilities, internet &amp; insurance allowance</label><input id="lifeUtilities" type="number" min="0" step="25" value="300"></div><div class="career-input"><label for="lifeVehicle">Vehicle costs · excludes fuel</label><input id="lifeVehicle" type="number" min="0" step="50" value="3032"></div><div class="career-input"><label for="lifeLiving">Groceries &amp; restaurants · Copilot average</label><input id="lifeLiving" type="number" min="0" step="25" value="1391.83"></div><div class="career-input"><label for="lifeDental">Invisalign</label><input id="lifeDental" type="number" min="0" step="25" value="308"></div><div class="career-input"><label for="lifeDiscretionary">Additional discretionary</label><input id="lifeDiscretionary" type="number" min="0" step="100" value="1500"></div><div class="career-input"><label for="lifeTravel">Travel</label><input id="lifeTravel" type="number" min="0" step="100" value="1500"></div><div class="career-input"><label for="lifeBuffer">Unexpected expenses buffer</label><input id="lifeBuffer" type="number" min="0" step="50" value="750"></div><div class="career-input"><label for="lifeGas">Gas · recent three-month average</label><input id="lifeGas" type="number" min="0" step="25" value="606.91"></div><div class="career-input"><label for="lifeHealthClub">Optional health club fee</label><input id="lifeHealthClub" type="number" min="0" step="25" value="0"></div><div class="career-input"><label for="lifeStorage">Optional storage</label><input id="lifeStorage" type="number" min="0" step="25" value="0"></div><div class="career-input"><label for="lifePet">Optional pet rent</label><input id="lifePet" type="number" min="0" step="10" value="0"></div><div class="career-input"><label for="lifeExpenseBufferRate">Minimum expense headroom · <output id="lifeExpenseBufferValue">20%</output></label><input id="lifeExpenseBufferRate" type="range" min="20" max="50" step="1" value="20"></div><div class="career-input"><label for="lifeSavingsTarget">Minimum savings rate · <output id="lifeSavingsTargetValue">20%</output></label><input id="lifeSavingsTarget" type="range" min="20" max="80" step="1" value="20"></div><label class="career-input" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="lifeInclude401k" checked> Count 401(k) toward target savings rate</label></div><div class="career-controls"><button type="button" id="lifeApply">Apply monthly lifestyle to comparison</button></div><p class="career-note">The Apartments.com listing shows a one-bedroom at $4,850 available Jan 2, 2027 and another at $6,400 available Dec 25. The selected $4,850 is the lower listed one-bedroom rent; timing and availability can change. Parking is $550/month. The property lists electricity, water, sewer, hot-water energy and trash charges as usage-based and separate; internet is optional. The $300 utility/internet/insurance line is a planning allowance, not a quoted property fee. Related Rentals lists optional health-club access at $100/month, storage at $200–$295/month, and pet rent at $50/month; the editable optional lines start at $0. The listing also shows a $60 application fee and $1,000 refundable deposit, excluded from recurring spend. The $3,032 vehicle line excludes fuel; gas uses your recent three-month Copilot average, about 20% above its six-month average. Food, dining and drinks are kept separate: the budget uses the Food &amp; Drink parent average of $1,392, while Drinks averaged $259 and sits inside the $1,500 discretionary line to avoid double counting. Current salary is the editable annual base above. Calculated using 2026 California taxes, current 401(k) input and no bonus or private equity. <a href="https://www.apartments.com/fifteen-fifty-san-francisco-ca/52sddxp/">Apartments.com listing</a> · <a href="https://www.relatedrentals.com/apartment-rentals/san-francisco/van-mission/fifteen-fifty/2-bedroom-2-bath-44210">Related Rentals fees</a>.</p><div class="career-summary"><div class="career-kpi"><span>Listed monthly spending</span><strong id="lifeBaseTotal">—</strong></div><div class="career-kpi"><span id="lifeExpenseBufferLabel">20% expense headroom</span><strong id="lifeExpenseBufferTotal">—</strong></div><div class="career-kpi"><span>All-in monthly cost · buffer included</span><strong id="lifeTotal">—</strong></div><div class="career-kpi"><span>Base needed · selected savings floor</span><strong id="lifeRequiredBase">—</strong></div><div class="career-kpi"><span>Base needed · 50% savings case</span><strong id="life50RequiredBase">—</strong></div><div class="career-kpi"><span>Monthly cash savings at current base</span><strong id="lifeCashSavings">—</strong></div><div class="career-kpi"><span>Savings rate at current base</span><strong id="lifeActualRate">—</strong></div><div class="career-kpi"><span>Annual diversified savings</span><strong id="lifeAnnualSavings">—</strong></div></div></article><div class="career-chart-grid"><article class="career-chart"><h3>Monthly paycheck allocation</h3><p>Base pay only; bonus excluded. Any cash deficit is shown.</p><div id="careerChartPay"></div></article><article class="career-chart"><h3>Annual diversified savings by base</h3><p>Cash surplus plus employee 401(k); thresholds at $50K, $100K and $150K.</p><div id="careerChartSavings"></div></article></div><h3 style="margin:20px 0 4px">Compensation checkpoints</h3><div class="career-table-wrap"><table class="career-table"><thead><tr><th>Base</th><th>Monthly take-home</th><th>Cash surplus/year</th><th>401(k)</th><th>Total savings/year</th><th>Conventional savings rate</th></tr></thead><tbody id="careerPayTable"></tbody></table></div><p class="career-note">Conventional savings rate = (cash surplus + 401(k)) ÷ (take-home + 401(k)). Any unspent budget buffer remains savings. The expense allowance sets cost headroom; savings are measured separately against modeled income. The 50% savings case is shown separately from the minimum 20% default.</p></div>
+        <div class="career-pane" data-career-pane-content="equity" hidden><div class="career-grid"><div class="career-input"><label for="careerExit">Illustrative exit value · USD</label><input id="careerExit" type="number" min="0" step="100000000" value="3000000000"></div><div class="career-input"><label for="careerVested">Vested grant at exit · %</label><input id="careerVested" type="number" min="0" max="100" step="5" value="100"></div><div class="career-input"><label for="careerPreference">Preference/common haircut · %</label><input id="careerPreference" type="number" min="0" max="99" step="5" value="0"></div><div class="career-input"><label for="careerSalaryTrade">Additional base · USD/year</label><input id="careerSalaryTrade" type="number" min="0" step="5000" value="50000"></div><div class="career-input"><label for="careerExtraOptions">Alternative options</label><input id="careerExtraOptions" type="number" min="0" step="1000" value="10000"></div><div class="career-input"><label for="careerSuccess">Illustrative success probability · %</label><input id="careerSuccess" type="number" min="0" max="100" step="5" value="20"></div><div class="career-input"><label for="careerExitYear">Liquidity year from now</label><input id="careerExitYear" type="number" min="1" max="15" step="1" value="4"></div><div class="career-input"><label for="careerInflationRate">Inflation · %/year</label><input id="careerInflationRate" type="number" min="0" max="20" step="0.5" value="3"></div></div><h3>Separate grants</h3><p class="career-note">Add refreshers or later grants with their own option count, strike, share denominator, vesting and dilution.</p><div class="career-grid"><div class="career-input"><label for="grant2Options">Grant 2 · options</label><input id="grant2Options" type="number" value="0" min="0" step="1000"></div><div class="career-input"><label for="grant2Strike">Grant 2 · strike</label><input id="grant2Strike" type="number" value="0" min="0" step="0.01"></div><div class="career-input"><label for="grant2Cap">Grant 2 · fully diluted shares</label><input id="grant2Cap" type="number" value="50000000" min="1" step="1000000"></div><div class="career-input"><label for="grant2Dilution">Grant 2 · dilution %</label><input id="grant2Dilution" type="number" value="40" min="0" max="99" step="5"></div><div class="career-input"><label for="grant2Vested">Grant 2 · vested %</label><input id="grant2Vested" type="number" value="100" min="0" max="100" step="5"></div><div class="career-input"><label for="grant3Options">Grant 3 · options</label><input id="grant3Options" type="number" value="0" min="0" step="1000"></div><div class="career-input"><label for="grant3Strike">Grant 3 · strike</label><input id="grant3Strike" type="number" value="0" min="0" step="0.01"></div><div class="career-input"><label for="grant3Cap">Grant 3 · fully diluted shares</label><input id="grant3Cap" type="number" value="50000000" min="1" step="1000000"></div><div class="career-input"><label for="grant3Dilution">Grant 3 · dilution %</label><input id="grant3Dilution" type="number" value="40" min="0" max="99" step="5"></div><div class="career-input"><label for="grant3Vested">Grant 3 · vested %</label><input id="grant3Vested" type="number" value="100" min="0" max="100" step="5"></div></div><p id="careerEquitySummary" class="career-note" aria-live="polite"></p><div class="career-chart-grid"><article class="career-chart"><h3>Negotiation emphasis</h3><p>Illustrative cash-versus-equity priority from the handoff; not a package formula.</p><div id="careerChartPriority"></div></article><article class="career-chart"><h3>After-tax proceeds by company value</h3><p>Vested options after dilution, strike, tax and preference haircut.</p><div id="careerChartEquity"></div></article><article class="career-chart"><h3>$50K base versus 10K options</h3><p>Four years of invested after-tax salary versus conditional and probability-weighted option value. Odds are editable scenarios, not forecasts.</p><div id="careerChartTrade"></div></article></div></div>
+        <div class="career-pane" data-career-pane-content="career" hidden><div class="career-grid"><div class="career-input"><label for="careerSnapStart">Snap starting base · USD</label><input id="careerSnapStart" type="number" value="190000" step="5000"></div><div class="career-input"><label for="careerSnapL4">Snap L4 base from year 2</label><input id="careerSnapL4" type="number" value="450000" step="5000"></div><div class="career-input"><label for="careerSnapL5">Snap L5 base from year 5</label><input id="careerSnapL5" type="number" value="675000" step="5000"></div><div class="career-input"><label for="careerPremium">Annual post-transition savings premium</label><input id="careerPremium" type="number" value="100000" step="25000"></div><div class="career-input"><label for="careerAge">Current age</label><input id="careerAge" type="number" value="23" min="18" max="80"></div><div class="career-input"><label for="careerBonus">One-time Straiker signing bonus · gross</label><input id="careerBonus" type="number" value="25000" min="0" step="2500"></div><div class="career-input"><label for="careerPromotionBase">Modeled Straiker promoted base</label><input id="careerPromotionBase" type="number" value="350000" min="0" step="5000"></div><div class="career-input"><label for="careerStartingAt27">Invested portfolio at age 27</label><input id="careerStartingAt27" type="number" value="450000" min="0" step="25000"></div><div class="career-input"><label for="careerSavingsAfter27">Invested employment savings after age 27</label><input id="careerSavingsAfter27" type="number" value="250000" step="25000"></div><div class="career-input"><label for="careerPayout1">Net payout at age 27</label><input id="careerPayout1" type="number" value="2000000" min="0" step="250000"></div><div class="career-input"><label for="careerPayout2">Net payout at age 32</label><input id="careerPayout2" type="number" value="3000000" min="0" step="250000"></div><div class="career-input"><label for="careerPayout3">Net payout at age 37</label><input id="careerPayout3" type="number" value="2000000" min="0" step="250000"></div></div><div class="career-chart-grid"><article class="career-chart"><h3>Opportunity cost by promotion timing</h3><p>Four-year Snap lead/(shortfall), including modeled reserve balances, across promotion timing and base salary.</p><div id="careerChartGap"></div></article><article class="career-chart"><h3>Liquid wealth to age 45</h3><p>Private equity enters only as an after-tax payout; starting reserves stay separate.</p><div id="careerChartWealth"></div></article><article class="career-chart"><h3>Age-40 career premium sensitivity</h3><p>Annual invested compensation premium and net equity payout scenarios.</p><div id="careerChartPremium"></div></article><article class="career-chart"><h3>Exit needed to offset the Snap lead</h3><p>Original grant economics; no exit valuation is assigned a probability.</p><div id="careerChartBreakEven"></div></article></div><h3 style="margin:20px 0 4px">Long-horizon milestones · real/nominal selector above</h3><div class="career-table-wrap"><table class="career-table"><thead><tr><th>Annual invested career premium</th><th>Age 30</th><th>Age 35</th><th>Age 40</th></tr></thead><tbody id="careerAgeTable"></tbody></table></div><h3 style="margin:20px 0 4px">Four-year path comparison</h3><div class="career-table-wrap"><table class="career-table"><thead><tr><th>Path</th><th>Year 1</th><th>Year 2</th><th>Year 3</th><th>Year 4</th><th>Invested portfolio</th><th>Accessible reserves</th><th>Unfunded expenses</th><th>Gap to Snap</th></tr></thead><tbody id="careerPathTable"></tbody></table></div><p class="career-note">“Unfunded expenses” records the portion of an ongoing cash deficit that exceeds the modeled reserve. It is not a borrowing forecast; no debt interest is modeled.</p></div>
+        <details class="career-assumptions"><summary>Assumptions, limitations &amp; sources</summary><p class="career-note">Taxes use 2026 single-filer federal brackets and standard deduction, 2026 California brackets and standard deduction, employee Social Security/Medicare, Additional Medicare Tax, and California SDI at 1.3% without a wage ceiling. It also uses the 2026 $24,500 employee 401(k) limit. Planning estimate excludes state exemption credits, benefits, HSA/FSA deductions, itemized deductions and withholding effects. Equity tax is a configurable effective rate; ISO/NSO treatment, AMT, exercise timing, QSBS, capital gains, escrow, liquidation preferences and tax residency can change proceeds.</p><p class="career-note">The signed offer letter says 30,000 options would be recommended to the board; strike is grant-date fair market value. The $1.31 strike and 50M share count are prior scenario assumptions, not verified grant terms. New refreshers require separate strike, grant date and capitalization inputs.</p><p class="career-note">Market-risk note: Straiker CEO Matt Suiche recently argued that AI labs are moving into cyber while some cyber firms are mainly fine-tuning open models. That is a thesis to test, not validated market evidence: if capable low-cost models become widely available, Straiker’s durable edge must come from security data, product, evaluation, integration and distribution—not access to model weights alone. <a href="https://www.linkedin.com/posts/msuiche_most-ai-labs-are-pivoting-to-become-cyber-share-7533892750136680448-NiFN/">LinkedIn post</a>.</p><p class="career-note">Advertised/recruiter salary ranges do not guarantee internal promotion or compensation. Snap levels, returns, career premiums and exit paths are assumptions, not forecasts. Starting invested assets deduct planned purchases and reserve; reserve dollars remain accessible but do not compound here.</p><p class="career-note career-links">Sources: <a href="https://www.irs.gov/publications/p505">IRS 2026 tax brackets and standard deduction</a> · <a href="https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-401k-and-profit-sharing-plan-contribution-limits">IRS 401(k) limit</a> · <a href="https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html">California FTB brackets/deduction</a> · <a href="https://edd.ca.gov/en/disability/Contribution_Rates_and_Benefit_Amounts">California EDD SDI</a> · <a href="https://www.straiker.ai/careers">Straiker careers</a> · <a href="https://www.straiker.ai/blog/new-straiker-research-36-of-successful-ai-coding-agent-attacks-end-in-remote-code-execution">Straiker research</a> · <a href="https://group.intesasanpaolo.com/en/newsroom/all-news/news/2026/neva-sgr-invests-in-straiker-ai-security">Straiker financing announcement</a> · <a href="https://openai.com/careers/research-engineer-san-francisco/">OpenAI research engineer pay</a> · <a href="https://job-boards.greenhouse.io/anthropic/jobs/4613592008">Anthropic post-training role</a>.</p></details>
+      </section>
+      <section class="group" id="handoff" aria-labelledby="handoffTitle">
+        <div class="group-head"><h2 id="handoffTitle">LLM handoff</h2><button class="preset-btn" id="copyPrompt" type="button">Copy prompt</button></div>
+        <textarea id="handoffPrompt" aria-label="Generated financial planning prompt" readonly rows="12"></textarea>
+        <small id="copyStatus" role="status"></small>
+      </section>
+    </div>
+
+    <div class="mobile-bar" aria-label="Year 1 income summary">
+      <div class="row">
+        <span class="k">Year 1 take-home</span>
+        <span class="v mono" id="barReq">—</span>
+      </div>
+      <div class="row">
+        <span class="k">Equivalent pre-tax salary</span><strong class="v mono" id="barGross"></strong>
+      </div>
+      <div class="row">
+        <span class="fitline" id="barFitCur">—</span>
+        <span class="fitline" id="barFitPro">—</span>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var BENCH = { current: 120000, promo: 240000 };
+        var CATS = [
+          { name: "car", label: "Car", multi: false },
+          { name: "housing", label: "Housing", multi: false },
+          { name: "tikka", label: "Tikka", multi: false },
+          { name: "health", label: "Health & appearance", multi: true },
+          { name: "events", label: "Events & gear", multi: true }
+        ];
+        var PRESETS = {
+          statusquo: { radio: { car: "car-cap", housing: "house-sunnyvale", tikka: "tikka-skip" }, checks: [] },
+          sensible: { radio: { car: "car-refresh", housing: "house-sunnyvale", tikka: "tikka-viperhd" }, checks: ["health-invisalign", "events-veld", "events-illenium", "events-projector"] },
+          currentPlan: { radio: { car: "car-refresh", housing: "house-chorus", tikka: "tikka-viperhd" }, checks: ["health-tattoo", "health-invisalign", "events-veld", "events-illenium", "events-projector"] },
+          m4path: { radio: { car: "car-m4new", housing: "house-chorus", tikka: "tikka-viperhd" }, checks: ["health-tattoo", "health-invisalign", "events-veld", "events-illenium", "events-projector"] },
+          everything: { radio: { car: "car-m4new", housing: "house-chorus", tikka: "tikka-viperhd" }, checks: ["health-invisalign", "health-chin", "health-tattoo", "events-veld", "events-illenium", "events-projector", "events-edc"] }
+        };
+
+        var rateInput = document.getElementById("rateInput");
+        var rateSlider = document.getElementById("rateSlider");
+        var rateWarn = document.getElementById("rateWarn");
+        var discInput = document.getElementById("discInput");
+        var discSlider = document.getElementById("discSlider");
+        var presetBtns = Array.prototype.slice.call(document.querySelectorAll(".preset-btn"));
+
+        function fmt(n) {
+          return "$" + Math.round(n).toLocaleString("en-US");
+        }
+        function byValue(v) {
+          return document.querySelector('input[value="' + v + '"]');
+        }
+
+        function getRate() {
+          var r = parseFloat(rateInput.value);
+          if (isNaN(r)) r = 0;
+          if (r < 0) r = 0;
+          if (r > 100) r = 100;
+          return r;
+        }
+
+        function getDisc() {
+          var d = parseFloat(discInput.value);
+          if (isNaN(d)) d = 0;
+          if (d < 0) d = 0;
+          if (d > 3000) d = 3000;
+          return d;
+        }
+
+        var region = document.getElementById("region");
+        var vehicleBase = document.getElementById("vehicleBase");
+        function isVehicle(input) {
+          return input.value === "car-m4new" || input.value === "car-m4used";
+        }
+        function purchaseTax(input) {
+          var washington = region.value === "wa";
+          var rate = washington ? 0.103 : 0.0975;
+          var base = Number(input.dataset.one);
+          if (isVehicle(input)) {
+            if (!input.checked) return 0;
+            base = Math.max(0, vehicleBase.valueAsNumber || 0);
+            rate = 0.0775; // Assumed Irvine registration, independent of residence.
+          } else {
+            var taxable = input.name === "tikka" || ["car-refresh", "car-fullmod", "events-projector"].includes(input.value)
+              || (washington && input.value === "health-tattoo");
+            if (!taxable) return 0;
+          }
+          return Math.round(base * rate * 100) / 100;
+        }
+
+        function collect() {
+          var one = 0, mo = 0, tax = 0, picks = [];
+          CATS.forEach(function (cat) {
+            var inputs = Array.prototype.slice.call(document.querySelectorAll('input[name="' + cat.name + '"]:checked'));
+            if (!inputs.length) {
+              picks.push({ cat: cat.label, names: [], one: 0, mo: 0, empty: true });
+              return;
+            }
+            var names = [];
+            inputs.forEach(function (inp) {
+              var itemTax = purchaseTax(inp);
+              tax += itemTax;
+              one += Number(inp.dataset.one) + itemTax;
+              mo += parseFloat(inp.getAttribute("data-mo")) || 0;
+              names.push(inp.getAttribute("data-label"));
+            });
+            picks.push({ cat: cat.label, names: names, one: 0, mo: 0, empty: false });
+          });
+          return { one: one, mo: mo, tax: tax, picks: picks };
+        }
+
+        function setVerdict(el, required, bench) {
+          var say = el.querySelector(".say");
+          var delta = el.querySelector(".delta");
+          el.classList.remove("ok", "no");
+          if (!isFinite(required)) {
+            el.classList.add("no");
+            say.textContent = "✗ Doesn't fit";
+            delta.textContent = "unbounded";
+            return;
+          }
+          var diff = bench - required;
+          if (diff >= 0) {
+            el.classList.add("ok");
+            say.textContent = "✓ Fits";
+            delta.textContent = fmt(diff) + " to spare";
+          } else {
+            el.classList.add("no");
+            say.textContent = "✗ Doesn't fit";
+            delta.textContent = fmt(-diff) + " short";
+          }
+        }
+
+        var splitAmounts = new Map();
+        // Allocate the Copilot gas budget within each bundled car estimate.
+        document.querySelectorAll('input[name="car"]').forEach(function (car) {
+          splitAmounts.set(car.value + "Gas", 400);
+        });
+        splitAmounts.set("car-capLoan payment", 861);
+        function renderCosts(group) {
+          var selected = document.querySelector('input[name="' + group + '"]:checked');
+          if (!selected) return;
+          var quote = Number(selected.dataset.mo);
+          var remaining = quote;
+          var lines = [];
+          document.querySelectorAll('[data-split="' + group + '"]').forEach(function (field) {
+            var key = selected.value + field.dataset.label;
+            var value = Math.min(remaining, splitAmounts.get(key) || 0);
+            if (document.activeElement !== field) field.value = value || "";
+            if (value) lines.push([field.dataset.label + " / mo", value]);
+            remaining -= value;
+          });
+          var upfront = Number(selected.dataset.one);
+          var tax = purchaseTax(selected);
+          lines.push(["Unitemized quote / mo", remaining], ["Recurring / year", quote * 12],
+            ["Upfront before added tax", upfront], ["Sales tax added", tax],
+            ["First-year cash cost", quote * 12 + upfront + tax]);
+          var list = document.getElementById(group + "Totals");
+          list.replaceChildren();
+          lines.forEach(function (line) {
+            var pair = document.createElement("div");
+            var label = document.createElement("dt");
+            var amount = document.createElement("dd");
+            label.textContent = line[0];
+            amount.textContent = fmt(line[1]);
+            pair.append(label, amount);
+            list.append(pair);
+          });
+          document.getElementById(group + "Note").textContent = selected.dataset.label.includes("deposit TBD")
+            ? "Deposit unknown and excluded from first-year cash." : "";
+        }
+        document.querySelectorAll("[data-split]").forEach(function (field) {
+          field.addEventListener("input", function () {
+            var selected = document.querySelector('input[name="' + field.dataset.split + '"]:checked');
+            var available = Number(selected.dataset.mo);
+            document.querySelectorAll('[data-split="' + field.dataset.split + '"]').forEach(function (other) {
+              if (other !== field) available -= splitAmounts.get(selected.value + other.dataset.label) || 0;
+            });
+            var value = Math.max(0, Math.min(available, field.valueAsNumber || 0));
+            if (field.value && Number(field.value) !== value) field.value = value;
+            splitAmounts.set(selected.value + field.dataset.label, value);
+            recalc();
+          });
+        });
+        function annualBudget(field) {
+          return 12 * Math.max(0, field.valueAsNumber || 0);
+        }
+        var annualFields = Array.from(document.querySelectorAll("[data-annual]"));
+        annualFields.forEach(function (field) { field.addEventListener("input", recalc); });
+        var federalBands = [[0,.10],[12400,.12],[50400,.22],[105700,.24],[201775,.32],[256225,.35],[640600,.37]];
+        var californiaBands = [[0,.01],[11456,.02],[27157,.04],[42861,.06],[59498,.08],[75197,.093],[384109,.103],[460927,.113],[768213,.123]];
+        function progressiveTax(income, bands) {
+          return bands.reduce(function (sum, band, index) {
+            var next = bands[index + 1];
+            var upper = next ? Math.min(income, next[0]) : income;
+            return sum + Math.max(0, upper - band[0]) * band[1];
+          }, 0);
+        }
+        var annual401k = 24500;
+        function wageTaxes(wages) {
+          var caIncome = Math.max(0, wages - annual401k - 5900);
+          return {
+            federal: progressiveTax(wages - annual401k - 16100, federalBands),
+            state: region.value === "ca" ? progressiveTax(caIncome, californiaBands) + .01 * Math.max(0, caIncome - 1000000) : 0,
+            payroll: .062 * Math.min(wages, 184500) + .0145 * wages + .009 * Math.max(0, wages - 200000) + (region.value === "ca" ? .013 * wages : 0)
+          };
+        }
+        function takeHomeSalary(wages) {
+          var tax = wageTaxes(wages);
+          return wages - annual401k - tax.federal - tax.state - tax.payroll;
+        }
+        function grossSalary(net) {
+          if (!Number.isFinite(net)) return Infinity;
+          var low = net + annual401k;
+          var high = low * 3;
+          for (var step = 0; step < 60; step++) {
+            var wages = (low + high) / 2;
+            if (takeHomeSalary(wages) < net) low = wages;
+            else high = wages;
+          }
+          return high;
+        }
+        var priorityOrder = [];
+        var incomeSlider = document.getElementById("priorityIncome");
+        // An annual allowance and its earmarked purchases share a spending bucket.
+        // Funding the second category uses only the part still uncovered.
+        function renderPriorities(rate, eventCategories) {
+          var groups = new Map();
+          function add(group, bucket, cost, kind) {
+            if (!(cost > 0)) return;
+            if (!groups.has(group)) groups.set(group, []);
+            groups.get(group).push({bucket, cost, kind});
+          }
+          var selections = new Map();
+          var upfrontByCategory = new Map();
+          var categoryNames = {
+            car: "Car", tikka: "Guns", housing: "Housing",
+            "health-invisalign": "Dental", "health-chin": "Surgery", "health-tattoo": "Tattoo",
+            "events-veld": "Concerts & festivals", "events-illenium": "Concerts & festivals",
+            "events-edc": "Concerts & festivals", "events-projector": "Home theater"
+          };
+          document.querySelectorAll(".opt input:checked").forEach(function (field) {
+            var category = categoryNames[field.value] || categoryNames[field.name];
+            var cost = Number(field.dataset.one) + purchaseTax(field) + 12 * Number(field.dataset.mo);
+            if (!category || cost <= 0) return;
+            upfrontByCategory.set(category, (upfrontByCategory.get(category) || 0) + Number(field.dataset.one) + purchaseTax(field));
+            add(category, eventCategories[field.value] || field.value, cost, "purchase");
+            if (!selections.has(category)) selections.set(category, []);
+            selections.get(category).push(field.closest(".opt").querySelector(".name").textContent);
+          });
+          var ledger = new Map();
+          var baseline = getDisc() * 12;
+          ledger.set("flexible", {purchase:0, allowance:baseline});
+          annualFields.forEach(function (field) {
+            var allowance = annualBudget(field);
+            baseline += allowance;
+            ledger.set(field.dataset.category, {purchase:0, allowance:allowance});
+          });
+          groups.forEach(function (_, name) { if (!priorityOrder.includes(name)) priorityOrder.push(name); });
+          var active = priorityOrder.filter(name => groups.has(name));
+          var pay = Number(incomeSlider.value);
+          var budget = pay - Math.max(0, pay * rate / 100 - annual401k);
+          var spent = baseline, funded = 0;
+          var upfrontTotal = Array.from(upfrontByCategory.values()).reduce((sum, value) => sum + value, 0);
+          var balance = document.getElementById("cashAvailable").valueAsNumber;
+          var cashLeft = Number.isFinite(balance) ? Math.max(balance, 0) : Infinity;
+          document.getElementById("upfrontTotal").textContent = fmt(upfrontTotal);
+          document.getElementById("cashGap").textContent = Number.isFinite(balance)
+            ? fmt(Math.abs(cashLeft - upfrontTotal)) + (cashLeft < upfrontTotal ? " short for all selections" : " left after all selections")
+            : "Enter a balance to check upfront affordability.";
+
+          var rows = document.getElementById("priorityRows");
+          rows.replaceChildren();
+          active.forEach(function (name, index) {
+            var trial = new Map(ledger);
+            groups.get(name).forEach(function (item) {
+              var entry = Object.assign({purchase:0, allowance:0}, trial.get(item.bucket));
+              entry[item.kind] += item.cost;
+              trial.set(item.bucket, entry);
+            });
+            var total = Array.from(trial.values()).reduce((sum, e) => sum + Math.max(e.purchase, e.allowance), 0);
+            var cost = total - spent;
+            var upfront = upfrontByCategory.get(name);
+            var cashFits = upfront <= cashLeft + 0.000001;
+            var fits = total <= budget + 0.000001 && cashFits;
+            if (fits) cashLeft -= upfront;
+            if (fits) { ledger = trial; spent = total; funded++; }
+            var row = document.createElement("div");
+            row.className = "priority-item";
+            var rank = document.createElement("button");
+            rank.className = "grip";
+            rank.textContent = "⠿ " + (index + 1);
+            rank.setAttribute("aria-label", "Drag to reorder " + name);
+            function moveTo(position) {
+              if (position === index || position < 0 || position >= active.length) return;
+              var next = active.slice();
+              next.splice(index, 1);
+              next.splice(position, 0, name);
+              priorityOrder = next.concat(priorityOrder.filter(key => !active.includes(key)));
+              recalc();
+              rows.children[position].querySelector(".grip").focus({preventScroll:true});
+            }
+            function targetAt(event) {
+              var hit = document.elementFromPoint(event.clientX, event.clientY);
+              return hit && hit.closest("#priorityRows > .priority-item");
+            }
+            rank.onpointerdown = function (event) {
+              if (!event.isPrimary || event.button !== 0) return;
+              rank.setPointerCapture(event.pointerId);
+              row.classList.add("dragging");
+            };
+            rank.onpointermove = function (event) {
+              if (!rank.hasPointerCapture(event.pointerId)) return;
+              rows.querySelector(".destination")?.classList.remove("destination");
+              targetAt(event)?.classList.add("destination");
+            };
+            rank.onlostpointercapture = function () {
+              row.classList.remove("dragging");
+              rows.querySelector(".destination")?.classList.remove("destination");
+            };
+            rank.onpointerup = function (event) {
+              if (!rank.hasPointerCapture(event.pointerId)) return;
+              var target = targetAt(event);
+              if (target) moveTo(Array.from(rows.children).indexOf(target));
+            };
+            var controls = document.createElement("span");
+            [-1, 1].forEach(function (direction) {
+              var button = document.createElement("button");
+              button.textContent = direction < 0 ? "↑" : "↓";
+              button.setAttribute("aria-label", "Move " + name + (direction < 0 ? " up" : " down"));
+              button.disabled = index + direction < 0 || index + direction >= active.length;
+              button.onclick = () => moveTo(index + direction);
+              controls.append(button);
+            });
+            var label = document.createElement("span");
+            label.textContent = name;
+            var price = document.createElement("small");
+            price.textContent = fmt(upfront) + " upfront · " + fmt(cost / 12) + "/mo avg · " + fmt(cost) + " in Year 1";
+            var choice = document.createElement("small");
+            choice.textContent = selections.get(name).join(" · ");
+            label.append(choice, price);
+            var status = document.createElement("span");
+            status.dataset.funded = fits;
+            status.textContent = fits ? "Fits" : cashFits ? "Over budget" : "Cash short";
+            row.append(rank, label, status, controls);
+            rows.append(row);
+          });
+          document.getElementById("priorityPay").textContent = fmt(pay);
+          document.getElementById("prioritySummary").textContent = funded + " of " + active.length + " priorities fit · " + fmt(baseline) + "/yr reserved for routine spending · " +
+            (budget < spent ? fmt(spent - budget) + " short after savings" : fmt(budget - spent) + " remaining");
+        }
+        document.getElementById("cashAvailable").addEventListener("input", recalc);
+        var grossSlider = document.getElementById("priorityGross");
+        var incomeDriver = incomeSlider;
+        function syncIncome() {
+          grossSlider.min = Math.ceil(grossSalary(0));
+          grossSlider.max = Math.round(grossSalary(Number(incomeSlider.max)));
+          if (incomeDriver === grossSlider) {
+            incomeSlider.value = Math.round(takeHomeSalary(Number(grossSlider.value)));
+          } else {
+            grossSlider.value = Math.round(grossSalary(Number(incomeSlider.value)));
+          }
+          document.getElementById("priorityGrossPay").textContent = fmt(Number(grossSlider.value));
+        }
+        [incomeSlider, grossSlider].forEach(function (slider) {
+          slider.addEventListener("input", function () {
+            incomeDriver = slider;
+            recalc();
+          });
+        });
+        function recalc() {
+          syncIncome();
+          var rate = getRate();
+          var disc = getDisc();
+          var selectedCar = document.querySelector('input[name="car"]:checked');
+          document.getElementById("vehicleTaxRow").hidden = !selectedCar || !isVehicle(selectedCar);
+          document.querySelectorAll(".opt input").forEach(function (input) {
+            input.closest(".opt").querySelector(".c1").textContent = fmt(Number(input.dataset.one) + purchaseTax(input));
+          });
+          var t = collect();
+          document.getElementById("addedTax").textContent = t.tax.toLocaleString("en-US", {style:"currency", currency:"USD"});
+          var annual = annualFields.reduce(function (sum, field) {
+            return sum + annualBudget(field);
+          }, 0);
+          document.getElementById("annualTotal").textContent = fmt(annual);
+          document.getElementById("annualMonthly").textContent = fmt(annual / 12) + "/mo";
+          renderCosts("car");
+          renderCosts("housing");
+          var totalMo = t.mo + disc + annual / 12;
+          // Existing one-time purchases consume the corresponding Year 1 allowance.
+          var eventCategories = {"events-veld":"Entertainment", "events-illenium":"Entertainment",
+            "events-projector":"Shops", "events-edc":"Travel"};
+          renderPriorities(rate, eventCategories);
+          var purchases = {};
+          document.querySelectorAll('input[name="events"]:checked').forEach(function (input) {
+            var category = eventCategories[input.value];
+            purchases[category] = (purchases[category] || 0) + Number(input.dataset.one) + purchaseTax(input);
+          });
+          var covered = annualFields.reduce(function (sum, field) {
+            return sum + Math.min(purchases[field.dataset.category] || 0, annualBudget(field));
+          }, 0);
+          document.getElementById("coveredBudget").textContent = fmt(covered) + " of selected purchases already covered by Year 1 allowances.";
+          var year1Spend = totalMo * 12 + t.one - covered;
+          var steadySpend = totalMo * 12;
+          function requiredPaycheck(spend) {
+            if (annual401k >= spend * rate / 100) return spend;
+            if (rate >= 100) return Infinity;
+            return (spend - annual401k) / (1 - rate / 100);
+          }
+          var reqY1 = requiredPaycheck(year1Spend);
+          var reqSS = requiredPaycheck(steadySpend);
+          var unbounded = !Number.isFinite(reqY1);
+          function cashSavings(net, spend) {
+            return Number.isFinite(net) ? fmt(Math.max(0, net - spend)) + "/yr" : "—";
+          }
+          document.getElementById("cashFirst").textContent = cashSavings(reqY1, year1Spend);
+          document.getElementById("cashLater").textContent = cashSavings(reqSS, steadySpend);
+
+          document.getElementById("headlineIncome").textContent = isFinite(reqY1) ? fmt(reqY1) : "∞";
+          var gross = grossSalary(reqY1);
+          function aggregateSavings(net, spend) {
+            if (!Number.isFinite(net)) return "—";
+            return ((net - spend + annual401k) / (net + annual401k)).toLocaleString("en-US", {style:"percent", maximumFractionDigits:1});
+          }
+          document.getElementById("aggregateFirst").textContent = aggregateSavings(reqY1, year1Spend);
+          document.getElementById("aggregateLater").textContent = aggregateSavings(reqSS, steadySpend);
+          document.getElementById("barGross").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
+          document.getElementById("heroGross").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
+          var dollars = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+          document.getElementById("heroTax").textContent = dollars.format(t.tax);
+          var budget = document.querySelector('input[name="tikka"]:checked');
+          var budgetBase = Number(budget.dataset.one);
+          var budgetTax = purchaseTax(budget);
+          document.getElementById("budgetBase").textContent = dollars.format(budgetBase);
+          document.getElementById("budgetTax").textContent = dollars.format(budgetTax);
+          document.getElementById("budgetTotal").textContent = dollars.format(budgetBase + budgetTax);
+          document.getElementById("grossFirst").textContent = unbounded ? "Unbounded" : fmt(gross) + "/yr";
+          document.getElementById("grossLater").textContent = !Number.isFinite(reqSS) ? "Unbounded" : fmt(grossSalary(reqSS)) + "/yr";
+          var tax = wageTaxes(gross);
+          document.getElementById("taxDetail").textContent = unbounded ? "" :
+            "Year 1 deductions: federal " + fmt(tax.federal) + " · state " + fmt(tax.state) + " · " + (region.value === "ca" ? "payroll taxes including California SDI " : "federal payroll taxes (Washington payroll programs excluded) ") + fmt(tax.payroll);
+          rateWarn.classList.toggle("show", unbounded || !Number.isFinite(reqSS));
+
+          document.getElementById("reqYear1").textContent = isFinite(reqY1) ? fmt(reqY1) : "—";
+          document.getElementById("reqYear1Mo").textContent = isFinite(reqY1) ? fmt(reqY1 / 12) : "—";
+          document.getElementById("reqSteady").textContent = isFinite(reqSS) ? fmt(reqSS) : "—";
+          document.getElementById("reqSteadyMo").textContent = isFinite(reqSS) ? fmt(reqSS / 12) : "—";
+
+          document.getElementById("statOneTime").textContent = fmt(t.one);
+          document.getElementById("statCatMonthly").textContent = fmt(t.mo) + "/mo";
+          document.getElementById("statDisc").textContent = fmt(disc) + "/mo";
+          document.getElementById("statMonthly").textContent = fmt(totalMo) + "/mo";
+          document.getElementById("statYear1").textContent = fmt(year1Spend);
+          document.getElementById("statSteady").textContent = fmt(steadySpend);
+
+          setVerdict(document.getElementById("fitCurY1"), reqY1, BENCH.current);
+          setVerdict(document.getElementById("fitCurSS"), reqSS, BENCH.current);
+          setVerdict(document.getElementById("fitProY1"), reqY1, BENCH.promo);
+          setVerdict(document.getElementById("fitProSS"), reqSS, BENCH.promo);
+
+          var sheet = document.getElementById("buildSheet");
+          sheet.innerHTML = "";
+          t.picks.forEach(function (p) {
+            var li = document.createElement("li");
+            var c = document.createElement("span"); c.className = "cat"; c.textContent = p.cat;
+            var s = document.createElement("span"); s.className = "sel";
+            if (p.empty || !p.names.length) { s.innerHTML = '<span class="none">Nothing selected</span>'; }
+            else { s.textContent = p.names.join(" · "); }
+            li.appendChild(c); li.appendChild(s);
+            sheet.appendChild(li);
+          });
+          var discLi = document.createElement("li");
+          var dc = document.createElement("span"); dc.className = "cat"; dc.textContent = "Discretionary";
+          var ds = document.createElement("span"); ds.className = "sel"; ds.textContent = fmt(disc) + "/mo fun money";
+          discLi.appendChild(dc); discLi.appendChild(ds);
+          sheet.appendChild(discLi);
+
+          document.getElementById("barReq").textContent = isFinite(reqY1) ? fmt(reqY1) + "/yr" : "—";
+          var bc = document.getElementById("barFitCur");
+          var bp = document.getElementById("barFitPro");
+          bc.textContent = isFinite(reqY1) && reqY1 <= BENCH.current ? "✓ Fits $120k now" : "✗ Over $120k now";
+          bc.className = "fitline " + (isFinite(reqY1) && reqY1 <= BENCH.current ? "ok" : "no");
+          bp.textContent = isFinite(reqY1) && reqY1 <= BENCH.promo ? "✓ Fits $240k post-promo" : "✗ Over $240k post-promo";
+          bp.className = "fitline " + (isFinite(reqY1) && reqY1 <= BENCH.promo ? "ok" : "no");
+          updateHandoff();
+        }
+
+        function updateHandoff() {
+          const read = id => document.getElementById(id).textContent;
+          const rows = Array.from(document.querySelectorAll("#priorityRows .priority-item"));
+          const priorities = rows.map((row, index) => {
+            const label = row.children[1];
+            return (index + 1) + ". " + label.firstChild.textContent + " — " +
+              label.children[0].textContent + " (" + label.children[1].textContent + "). " + row.children[2].textContent;
+          });
+          const breakdown = id => Array.from(document.querySelectorAll("#" + id + " > div"),
+            row => row.firstElementChild.textContent + " " + row.lastElementChild.textContent).join(", ");
+          const cash = document.getElementById("cashAvailable").valueAsNumber;
+          const lines = [
+            "Review my personal budget in USD. Use my ranked categories in order and keep each chosen configuration intact. Explain which choices fit, whether income or upfront cash is the constraint, and what changes would make the next priority affordable.",
+            "",
+            "Planning assumptions",
+            "2026 single W-2 filer, standard deductions. Region: " + region.selectedOptions[0].textContent + ". Vehicle purchase assumes Irvine registration at 7.75%.",
+            "Scenario income: " + read("priorityPay") + "/year take-home after taxes and 401(k), equivalent to " + read("priorityGrossPay") + "/year gross.",
+            "Savings target: " + getRate() + "% of take-home, counting the " + fmt(annual401k) + " traditional employee 401(k) contribution plus cash savings.",
+            "Available cash for purchases: " + (Number.isFinite(cash) ? fmt(Math.max(0,cash)) : "unspecified; upfront affordability is unverified") + ".",
+            "",
+            "Ranked choices and affordability at the scenario income",
+            ...priorities, read("prioritySummary"),
+            "",
+            "Full selected plan (including skipped priorities)",
+            "Upfront cash: " + read("upfrontTotal") + ", including " + read("heroTax") + " added sales tax. Assumes one-time costs coincide and excludes unknown deposits.",
+            "Recurring: " + read("statMonthly") + ". Year 1 spend: " + read("statYear1") + ". Year 1 includes an allowance overlap adjustment: " + read("coveredBudget"),
+            "Required annual take-home / gross: Year 1 " + read("reqYear1") + " / " + read("grossFirst") + "; steady state " + read("reqSteady") + " / " + read("grossLater") + ".",
+            "Additional annual cash savings: Year 1 " + read("cashFirst") + ", steady state " + read("cashLater") + ".",
+            "Car: " + breakdown("carTotals"), "Housing: " + breakdown("housingTotals"),
+            "",
+            "Monthly budget inputs (annualized × 12)",
+            ...annualFields.map(field => field.dataset.category + ": " + fmt(Math.max(0,field.valueAsNumber || 0))),
+            "Flexible spending: " + fmt(getDisc())
+          ];
+          document.getElementById("handoffPrompt").value = lines.join("\n");
+          document.getElementById("copyStatus").textContent = "";
+        }
+        document.getElementById("copyPrompt").addEventListener("click", async function () {
+          const prompt = document.getElementById("handoffPrompt");
+          const status = document.getElementById("copyStatus");
+          try {
+            await navigator.clipboard.writeText(prompt.value);
+            status.textContent = "Copied.";
+          } catch {
+            prompt.focus();
+            prompt.select();
+            status.textContent = "Prompt selected. Use your keyboard’s copy command.";
+          }
+        });
+
+        function clearPresetActive() {
+          presetBtns.forEach(function (b) { b.classList.remove("active"); });
+        }
+
+        function applyPreset(key) {
+          var p = PRESETS[key];
+          if (!p) return;
+          Object.keys(p.radio).forEach(function (group) {
+            var inp = byValue(p.radio[group]);
+            if (inp) inp.checked = true;
+          });
+          Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"]')).forEach(function (cb) {
+            cb.checked = p.checks.indexOf(cb.value) !== -1;
+          });
+          clearPresetActive();
+          presetBtns.forEach(function (b) { if (b.getAttribute("data-preset") === key) b.classList.add("active"); });
+          recalc();
+        }
+
+        presetBtns.forEach(function (b) {
+          b.addEventListener("click", function () { applyPreset(b.getAttribute("data-preset")); });
+        });
+
+        document.getElementById("config").addEventListener("change", function () {
+          clearPresetActive();
+          recalc();
+        });
+
+        rateSlider.addEventListener("input", function () {
+          rateInput.value = rateSlider.value;
+          recalc();
+        });
+        rateInput.addEventListener("input", function () {
+          var r = getRate();
+          rateSlider.value = r;
+          recalc();
+        });
+        rateInput.addEventListener("change", function () {
+          rateInput.value = getRate();
+          rateSlider.value = getRate();
+          recalc();
+        });
+
+        discSlider.addEventListener("input", function () {
+          discInput.value = discSlider.value;
+          recalc();
+        });
+        discInput.addEventListener("input", function () {
+          discSlider.value = getDisc();
+          recalc();
+        });
+        discInput.addEventListener("change", function () {
+          discInput.value = getDisc();
+          discSlider.value = getDisc();
+          recalc();
+        });
+
+        region.addEventListener("change", recalc);
+        vehicleBase.addEventListener("input", recalc);
+        applyPreset("currentPlan");
+      })();
+    </script>
+    <script src="career-model.js?v=local-sync-20261203"></script>
+    <script src="career-analysis.js?v=local-sync-20261203"></script>
+  </body>
+</html>

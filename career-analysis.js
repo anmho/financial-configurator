@@ -1,30 +1,43 @@
 (function () {
   "use strict";
   const M = window.CareerModel;
-  const privateInputs = window.CAREER_PRIVATE_INPUTS || {};
+  const privateInputs = window.CAREER_PRIVATE_INPUTS || {
+    currentBase: 240000, signingBonus: 25000, options: 30000, strike: 1.31,
+    fullyDilutedShares: 50000000, liquidAssets: 150000, initialUpfront: 45000,
+    reserveTarget: 100000, monthlyLifestyle: 14181.83, monthlyBuffer: 606.91,
+    expenseBufferRate: 20, planningMonthlyBudget: 14788.74, annual401k: 24500,
+    observedSpend: {
+      from: "2026-06", to: "2026-11", total: 10354.48, housing: 1116.67,
+      car: 3891.08, excludingHousingAndCar: 5346.74, carOutlierMonth: "2026-07",
+      carOutlier: 11804.27, missingHousingMonth: "2026-08", foodAndDrink: 1391.83,
+      drinks: 259.26, gasSixMonth: 505.82, gasRecentThreeMonth: 606.91
+    },
+    payout1: 2000000, payout2: 3000000, payout3: 2000000,
+    startingAt27: 450000, savingsAfter27: 250000
+  };
   const $ = (id) => document.getElementById(id);
   const ids = ["careerBase","careerSpend","careerLiquid","careerUpfront","careerReserve","career401k","careerOptions","careerStrike","careerCap","careerDilution","careerTax","careerReturn","careerExit","careerVested","careerPreference","careerSalaryTrade","careerExtraOptions","careerSuccess","careerExitYear","careerInflationRate","careerSnapStart","careerSnapL4","careerSnapL5","careerPremium","careerAge","careerPayout1","careerPayout2","careerPayout3","careerStartingAt27","careerSavingsAfter27","careerBonus","careerPromotionBase","grant2Options","grant2Strike","grant2Cap","grant2Dilution","grant2Vested","grant3Options","grant3Strike","grant3Cap","grant3Dilution","grant3Vested","lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeExpenseBufferRate","lifeSavingsTarget","lifeInclude401k"];
   const initial = {
-    careerBase: privateInputs.currentBase ?? 150000,
-    careerSpend: 81360,
-    careerLiquid: privateInputs.liquidAssets ?? 25000,
-    careerUpfront: privateInputs.initialUpfront ?? 0,
-    careerReserve: privateInputs.reserveTarget ?? 10000,
+    careerBase: privateInputs.currentBase ?? 240000,
+    careerSpend: (privateInputs.planningMonthlyBudget ?? ((privateInputs.monthlyLifestyle ?? 11030) + (privateInputs.monthlyBuffer ?? 970))) * (1 + (privateInputs.expenseBufferRate ?? 20) / 100) * 12,
+    careerLiquid: privateInputs.liquidAssets ?? 150000,
+    careerUpfront: privateInputs.initialUpfront ?? 45000,
+    careerReserve: privateInputs.reserveTarget ?? 100000,
     career401k: privateInputs.annual401k ?? 24500,
-    careerOptions: privateInputs.options ?? 0,
-    careerStrike: privateInputs.strike ?? 0,
-    careerCap: privateInputs.fullyDilutedShares ?? 100000000,
-    careerDilution: 40, careerTax: 36, careerReturn: 7, careerExit: 1000000000,
-    careerVested: 100, careerPreference: 0, careerSalaryTrade: 25000, careerExtraOptions: 0,
+    careerOptions: privateInputs.options ?? 30000,
+    careerStrike: privateInputs.strike ?? 1.31,
+    careerCap: privateInputs.fullyDilutedShares ?? 50000000,
+    careerDilution: 40, careerTax: 36, careerReturn: 7, careerExit: 3000000000,
+    careerVested: 100, careerPreference: 0, careerSalaryTrade: 50000, careerExtraOptions: 10000,
     careerSuccess: 20, careerExitYear: 4, careerInflationRate: 3,
-    careerSnapStart: 150000, careerSnapL4: 220000, careerSnapL5: 280000, careerPremium: 50000,
-    careerAge: 30, careerPayout1: 0, careerPayout2: 0, careerPayout3: 0,
-    careerStartingAt27: 25000, careerSavingsAfter27: 50000, careerBonus: privateInputs.signingBonus ?? 0, careerPromotionBase:200000,
-    grant2Options:0, grant2Strike:0, grant2Cap:100000000, grant2Dilution:40, grant2Vested:100,
-    grant3Options:0, grant3Strike:0, grant3Cap:100000000, grant3Dilution:40, grant3Vested:100,
-    lifeRent:2500, lifeParking:150, lifeUtilities:250, lifeVehicle:500, lifeLiving:800,
-    lifeDental:0, lifeDiscretionary:700, lifeTravel:300, lifeBuffer:300, lifeGas:150, lifeExpenseBufferRate:20,
-    lifeHealthClub:0, lifeStorage:0, lifePet:0, lifeSavingsTarget:20, lifeInclude401k:true
+    careerSnapStart: 190000, careerSnapL4: 450000, careerSnapL5: 675000, careerPremium: 100000,
+    careerAge: 23, careerPayout1: 2000000, careerPayout2: 3000000, careerPayout3: 2000000,
+    careerStartingAt27: 450000, careerSavingsAfter27: 250000, careerBonus: privateInputs.signingBonus ?? 25000, careerPromotionBase:350000,
+    grant2Options:0, grant2Strike:0, grant2Cap:50000000, grant2Dilution:40, grant2Vested:100,
+    grant3Options:0, grant3Strike:0, grant3Cap:50000000, grant3Dilution:40, grant3Vested:100,
+    lifeRent:4850, lifeParking:550, lifeUtilities:300, lifeVehicle:3032, lifeLiving:1391.83,
+    lifeDental:308, lifeDiscretionary:1500, lifeTravel:1500, lifeBuffer:750, lifeGas:606.91,
+    lifeHealthClub:0, lifeStorage:0, lifePet:0, lifeExpenseBufferRate:privateInputs.expenseBufferRate ?? 20, lifeSavingsTarget:20, lifeInclude401k:true
   };
   const currency = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
   const compact = new Intl.NumberFormat("en-US", { notation:"compact", maximumFractionDigits:1 });
@@ -36,24 +49,25 @@
   const taxOptions = () => ({ retirement401k: read("career401k"), region:"ca" });
   function persist() {
     const data = Object.fromEntries(ids.map((id) => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]));
-    try { localStorage.setItem("public-compensation-planner-v5", JSON.stringify(data)); } catch (_) {}
+    try { localStorage.setItem("financial-configurator-career-v5", JSON.stringify(data)); } catch (_) {}
   }
   function restore() {
-    let saved = null, legacy = false;
+    let saved = null;
+    let legacy = false;
     try {
-      const current = localStorage.getItem("public-compensation-planner-v5");
-      const old = current ? null : (localStorage.getItem("public-compensation-planner-v4") || localStorage.getItem("public-compensation-planner-v3") || localStorage.getItem("public-compensation-planner-v2"));
+      const current = localStorage.getItem("financial-configurator-career-v5");
+      const old = current ? null : (localStorage.getItem("financial-configurator-career-v4") || localStorage.getItem("financial-configurator-career-v3") || localStorage.getItem("financial-configurator-career-v2"));
       saved = JSON.parse(current || old || "null"); legacy = !!old;
     } catch (_) {}
     ids.forEach((id) => {
       let value = saved && saved[id] !== undefined ? saved[id] : initial[id];
+      if (legacy && id === "careerSpend" && Math.abs(Number(value) - 14788.74 * 12) < 1) value = initial.careerSpend;
+      if (legacy && id === "lifeSavingsTarget") value = 50;
       if (legacy && id === "lifeExpenseBufferRate") value = 20;
       if (legacy && id === "lifeSavingsTarget" && Number(value) === 50) value = 20;
-      if (legacy && id === "careerSpend" && Math.abs(Number(value) - 67800) < 1) value = null;
-      if ($(id)?.type === "checkbox") $(id).checked = value !== undefined && value !== null ? value : !!initial[id];
-      else if (value !== null) set(id, value ?? "");
+      if ($(id)?.type === "checkbox") $(id).checked = value !== undefined ? value : !!initial[id];
+      else set(id, value ?? "");
     });
-    if (legacy && Math.abs(Number(saved?.careerSpend) - 67800) < 1) set("careerSpend", Math.round(upperLifestyleMonthly() * 12));
   }
   function lineChart(elementId, series, opts = {}) {
     const host = $(elementId); if (!host) return;
@@ -100,7 +114,7 @@
     host.innerHTML=svg;
   }
   function snapshots() {
-    const spend=read("careerSpend"), o=taxOptions(), bases=[100000,125000,150000,175000,200000,250000,300000,350000,400000];
+    const spend=read("careerSpend"), o=taxOptions(), bases=[240000,275000,300000,325000,350000,375000,400000,450000,600000,675000,700000,751138,800000];
     return bases.map((base)=>({base,...M.annualSavings(base,spend,o)}));
   }
   function pathPortfolio(bases) {
@@ -125,7 +139,7 @@
     for(let year=0;year<4;year++){
       const firstMonth=year*12,lastMonth=firstMonth+12;
       const newFraction=months<=firstMonth?1:months>=lastMonth?0:(lastMonth-months)/12;
-      const base=150000+(promotedBase-150000)*newFraction;
+      const base=240000+(promotedBase-240000)*newFraction;
       const s=M.annualSavings(base,spend,o);
       const bonus=year===0?Math.max(0,M.takeHome(base+read("careerBonus"),o)-M.takeHome(base,o)):0;
       value=value*(1+r)+s.retirement401k+Math.max(0,s.cashSurplus);
@@ -138,7 +152,7 @@
     return M.equityValue({options,strike:read("careerStrike"),fullyDilutedShares:read("careerCap"),exitValue:exit,dilution:read("careerDilution")/100,effectiveTax:read("careerTax")/100,vestedFraction:read("careerVested")/100,preferenceHaircut:read("careerPreference")/100});
   }
   function updatePriorityChart() {
-    const rows=[["$100–150K",70,30],["$150–200K",65,35],["$200–250K",60,40],["$250–300K",55,45],["$300K+",50,50]];
+    const rows=[["$240–300K",85,15],["$300–350K",65,35],["$350–400K",40,60],["$400–500K",20,80],["$500K+",10,90]];
     const w=560,rowH=36,h=rows.length*rowH+12,l=95,usable=w-l-10;
     let svg=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Illustrative negotiation priority by salary band">`;
     rows.forEach((row,i)=>{const y=8+i*rowH;const a=usable*row[1]/100,b=usable*row[2]/100;svg+=`<text x="${l-8}" y="${y+16}" text-anchor="end" fill="#4e6256" font-size="11">${row[0]}</text><rect x="${l}" y="${y}" width="${a}" height="22" rx="4" fill="${colors[1]}"><title>Liquid compensation priority ${row[1]}%</title></rect><rect x="${l+a}" y="${y}" width="${b}" height="22" rx="4" fill="${colors[3]}"><title>Equity priority ${row[2]}%</title></rect><text x="${l+a/2}" y="${y+15}" text-anchor="middle" fill="white" font-size="10">${row[1]}%</text><text x="${l+a+b/2}" y="${y+15}" text-anchor="middle" fill="white" font-size="10">${row[2]}%</text>`;});
@@ -160,11 +174,11 @@
     $("careerInvestable").textContent=money(investable);
     $("careerReserveAfter").textContent=money(reserveAfterPurchases);
     $("careerReserveAfter").classList.toggle("reserve-low",reserveAfterPurchases<read("careerReserve"));
-    const table=snapshots(), targetRate=read("lifeSavingsTarget")/100, include401k=$("lifeInclude401k").checked;
-    $("careerPayTable").innerHTML=table.map((row)=>{const income=include401k?row.takeHome+row.retirement401k:row.takeHome;const rate=(include401k?row.totalSavings:row.cashSurplus)/(income||1);return `<tr><td>${money(row.base)}</td><td>${money(row.takeHome/12)}</td><td>${money(row.cashSurplus)}</td><td>${money(row.retirement401k)}</td><td>${money(row.totalSavings)}</td><td>${pct(rate)}</td><td>${rate>=targetRate?`Meets ${pct(targetRate)} savings floor`:`Below ${pct(targetRate)} savings floor`}</td></tr>`;}).join("");
-    const marks=[150000,200000,250000,300000,350000,400000];
+    const table=snapshots();
+    $("careerPayTable").innerHTML=table.map((row)=>`<tr><td>${money(row.base)}</td><td>${money(row.takeHome/12)}</td><td>${money(row.cashSurplus)}</td><td>${money(row.retirement401k)}</td><td>${money(row.totalSavings)}</td><td>${pct(row.totalSavings/(row.takeHome+row.retirement401k||1))}</td></tr>`).join("");
+    const marks=[240000,300000,350000,400000,450000,600000,675000,751138,800000];
     barChart("careerChartPay",marks.map((b)=>{const x=M.annualSavings(b,spend,o);return{label:`$${Math.round(b/1000)}K`,parts:[{label:"Lifestyle",value:spend/12,color:colors[1]},{label:"Cash savings",value:Math.max(0,x.cashSurplus/12),color:colors[0]},{label:"401(k)",value:x.retirement401k/12,color:colors[2]},{label:"Deficit",value:Math.min(0,x.cashSurplus/12),color:colors[4]}]};}),{label:"Monthly take-home allocation at salary checkpoints"});
-    lineChart("careerChartSavings",[{name:"Total diversified savings",color:colors[0],points:Array.from({length:51},(_,i)=>{const b=50000+i*5000;return{x:b,y:M.annualSavings(b,spend,o).totalSavings,mark:b===350000||b===400000};})}],{xMin:50000,xMax:300000,min:0,thresholds:[50000,100000,150000],label:"Annual diversified savings by base salary",xFormat:(v)=>`$${Math.round(v/1000)}K`,yFormat:(v)=>`$${Math.round(v/1000)}K`});
+    lineChart("careerChartSavings",[{name:"Total diversified savings",color:colors[0],points:Array.from({length:61},(_,i)=>{const b=200000+i*10000;return{x:b,y:M.annualSavings(b,spend,o).totalSavings,mark:b===350000||b===400000||b===750000};})}],{xMin:200000,xMax:800000,min:0,thresholds:[50000,100000,150000],label:"Annual diversified savings by base salary",xFormat:(v)=>`$${Math.round(v/1000)}K`,yFormat:(v)=>`$${Math.round(v/1000)}K`});
   }
   function updateEquity() {
     updatePriorityChart();
@@ -176,24 +190,24 @@
     const bp=extra.afterTax>0?cfv/extra.afterTax*100:Infinity;
     $("careerEquitySummary").textContent=`At ${money(exit)} company value, all configured grants produce ${money(payout.afterTax)} after each grant’s strike, vesting and dilution, plus the modeled preference haircut and ${read("careerTax")}% effective tax. The additional ${read("careerExtraOptions").toLocaleString()} options produce ${money(extra.afterTax)} conditionally and ${money(expected)} at the illustrative ${read("careerSuccess")}% success input. Four-year invested after-tax value of the additional salary is ${money(cfv)}. Conditional break-even exit for the extra options is ${Number.isFinite(be)?money(be):"not attainable under current inputs"}; break-even success probability is ${Number.isFinite(bp)?`${bp.toFixed(1)}%`:"not attainable"}. Combined exercise cost for configured grants: ${money(payout.exerciseCost)}.`;
     const exits=Array.from({length:17},(_,i)=>i*2000000000);
-    lineChart("careerChartEquity",[10000,25000,50000,75000].map((n,i)=>({name:`${n.toLocaleString()} options`,color:colors[i],points:exits.map((v)=>({x:v/1e9,y:inputScenarioEquity(v,n).afterTax,mark:v===10e9}))})),{xMin:0,xMax:32,min:0,label:"Net option proceeds by company exit value",xFormat:(v)=>`$${v}B`,yFormat:(v)=>`$${compact.format(v)}`});
+    lineChart("careerChartEquity",[30000,50000,75000,100000].map((n,i)=>({name:`${n.toLocaleString()} options`,color:colors[i],points:exits.map((v)=>({x:v/1e9,y:inputScenarioEquity(v,n).afterTax,mark:v===10e9}))})),{xMin:0,xMax:32,min:0,label:"Net option proceeds by company exit value",xFormat:(v)=>`$${v}B`,yFormat:(v)=>`$${compact.format(v)}`});
     const tradeXs=Array.from({length:17},(_,i)=>i*2e9);
     lineChart("careerChartTrade",[
-      {name:"$25K extra base · 4-year invested",color:colors[0],points:tradeXs.map((v)=>({x:v/1e9,y:cfv,mark:true}))},
-      {name:"25K options · conditional",color:colors[2],points:tradeXs.map((v)=>({x:v/1e9,y:inputScenarioEquity(v,read("careerExtraOptions")).afterTax,mark:false}))},
-      {name:"25K options · probability weighted",color:colors[3],dash:true,points:tradeXs.map((v)=>({x:v/1e9,y:inputScenarioEquity(v,read("careerExtraOptions")).afterTax*read("careerSuccess")/100,mark:false}))}
+      {name:"$50K extra base · 4-year invested",color:colors[0],points:tradeXs.map((v)=>({x:v/1e9,y:cfv,mark:true}))},
+      {name:"10K options · conditional",color:colors[2],points:tradeXs.map((v)=>({x:v/1e9,y:inputScenarioEquity(v,read("careerExtraOptions")).afterTax,mark:false}))},
+      {name:"10K options · probability weighted",color:colors[3],dash:true,points:tradeXs.map((v)=>({x:v/1e9,y:inputScenarioEquity(v,read("careerExtraOptions")).afterTax*read("careerSuccess")/100,mark:false}))}
     ],{xMin:0,xMax:32,min:0,label:"Cash and equity value comparison",xFormat:(v)=>`$${v}B`,yFormat:(v)=>`$${compact.format(v)}`});
   }
   function updateCareer() {
     const snapStart=read("careerSnapStart"),l4=read("careerSnapL4"),l5=read("careerSnapL5");
-    const paths={"Company A scenario":[snapStart,l4,l4,l5],"Company B · no promotion":[150000,150000,150000,150000],"Company B · later growth":[150000,150000,200000,200000],"Company B · moderate growth":[150000,200000,250000,250000],"Company B · early growth":[150000,250000,250000,250000]};
+    const paths={"Snap trajectory":[snapStart,l4,l4,l5],"Straiker · zero promotion":[240000,240000,240000,240000],"Straiker · senior lower after year 2":[240000,240000,300000,300000],"Straiker · $350K after year 2":[240000,300000,350000,350000],"Straiker · $400K after year 1":[240000,400000,400000,400000]};
     const results=Object.fromEntries(Object.entries(paths).map(([name,bases])=>[name,pathPortfolio(bases)]));
-    const snapValue=results["Company A scenario"].value,snapTotal=snapValue+results["Company A scenario"].reserve-results["Company A scenario"].unfunded;
+    const snapValue=results["Snap trajectory"].value,snapTotal=snapValue+results["Snap trajectory"].reserve-results["Snap trajectory"].unfunded;
     $("careerPathTable").innerHTML=Object.entries(paths).map(([name,bases])=>`<tr><td>${name}</td>${bases.map(b=>`<td>${money(b)}</td>`).join("")}<td>${money(results[name].value)}</td><td>${money(results[name].reserve)}</td><td>${money(results[name].unfunded)}</td><td>${money(snapTotal-results[name].value-results[name].reserve+results[name].unfunded)}</td></tr>`).join("");
-    const promoBases=[150000,200000,250000,300000],timings=[6,12,18,24,36,49];
+    const promoBases=[240000,300000,350000,400000],timings=[6,12,18,24,36,49];
     const gapSeries=timings.map((month,i)=>({name:month>48?"No promotion":`${month} months`,color:colors[i],points:promoBases.map((base)=>{const candidate=promotionTimingPortfolio(month,base);return{x:base/1000,y:snapTotal-candidate.value-candidate.reserve+candidate.unfunded,mark:true};})}));
     const allGaps=gapSeries.flatMap(series=>series.points.map(point=>point.y));
-    lineChart("careerChartGap",gapSeries,{min:Math.min(0,...allGaps),max:Math.max(1,...allGaps),label:"Four-year liquid wealth difference by promotion timeline",xMin:150,xMax:300,xFormat:(v)=>`$${v}K base`,yFormat:(v)=>`$${compact.format(v)}`});
+    lineChart("careerChartGap",gapSeries,{min:Math.min(0,...allGaps),max:Math.max(1,...allGaps),label:"Four-year liquid wealth difference by promotion timeline",xMin:240,xMax:400,xFormat:(v)=>`$${v}K base`,yFormat:(v)=>`$${compact.format(v)}`});
     const age=Math.min(80,Math.max(18,read("careerAge"))),endAge=Math.max(age+1,45),r=read("careerReturn")/100;
     const start=Math.max(0,read("careerLiquid")-read("careerUpfront")-read("careerReserve"));
     const baseSavings=M.annualSavings(400000,read("careerSpend"),taxOptions()).totalSavings;
@@ -206,11 +220,11 @@
     const exitPayout=inputScenarioEquity(read("careerExit"));
     const oneEquity=M.serialWealth(age,endAge,start,baseSavings,r,[{age:age+read("careerExitYear"),afterTax:exitPayout.afterTax}]).map(p=>({x:p.age,y:inReal(p.value,p.age-age),mark:false}));
     lineChart("careerChartWealth",[
-      {name:"Company A scenario · no payout",color:colors[1],points:snapCurve},
-      {name:"Company B · no equity",color:colors[4],points:noEquity},
-      {name:"Company B · one modeled exit",color:colors[0],points:oneEquity},
+      {name:"Snap trajectory · no private payout",color:colors[1],points:snapCurve},
+      {name:"Straiker · zero equity",color:colors[4],points:noEquity},
+      {name:"Straiker · one modeled exit",color:colors[0],points:oneEquity},
       {name:"Serial employee · 3 editable payouts",color:colors[3],points:careerCurve},
-      {name:"Company B then new role",color:colors[2],points:M.serialWealth(27,endAge,read("careerStartingAt27"),read("careerSavingsAfter27")+read("careerPremium"),r,[{age:age+read("careerExitYear"),afterTax:exitPayout.afterTax}]).filter(p=>p.age>=age).map(p=>({x:p.age,y:inReal(p.value,p.age-age),mark:false}))},
+      {name:"Straiker then frontier role",color:colors[2],points:M.serialWealth(27,endAge,read("careerStartingAt27"),read("careerSavingsAfter27")+read("careerPremium"),r,[{age:age+read("careerExitYear"),afterTax:exitPayout.afterTax}]).filter(p=>p.age>=age).map(p=>({x:p.age,y:inReal(p.value,p.age-age),mark:false}))},
       {name:"Mixed outcomes · one failed grant",color:colors[5],points:M.serialWealth(27,endAge,read("careerStartingAt27"),Math.max(0,read("careerSavingsAfter27")*.6),r,[{age:32,afterTax:read("careerPayout2")},{age:37,afterTax:read("careerPayout3")}].filter(p=>p.afterTax>0)).filter(p=>p.age>=age).map(p=>({x:p.age,y:inReal(p.value,p.age-age),mark:false}))}
     ],{xMin:age,xMax:endAge,min:0,label:"Liquid invested wealth over time",xFormat:(v)=>`Age ${v}`,yFormat:(v)=>`$${compact.format(v)}`});
     const premiums=[-100000,0,50000,100000,200000,300000];
@@ -226,162 +240,84 @@
       });
       return `<tr><td>${money(premium)}</td>${vals.map(m=>`<td>${money(m)}</td>`).join("")}</tr>`;
     }).join("");
-    const gap=Math.max(0,snapValue-results["Company B · moderate growth"].value);
-    const breakEvens=[10000,25000,50000].map((n,i)=>({name:`${n.toLocaleString()} vested options`,color:colors[i],points:[150000,175000,200000,225000,250000,300000,350000,400000].map((base)=>{
-      const candidate=pathPortfolio([150000,base,base,base]).value;
+    const gap=Math.max(0,snapValue-results["Straiker · $350K after year 2"].value);
+    const breakEvens=[30000,50000,75000].map((n,i)=>({name:`${n.toLocaleString()} vested options`,color:colors[i],points:[240000,275000,300000,325000,350000,375000,400000,450000].map((base)=>{
+      const candidate=pathPortfolio([240000,base,base,base]).value;
       const gapHere=Math.max(0,snapValue-candidate);
       const target=(gapHere/(n*(1-read("careerTax")/100))+read("careerStrike"))*read("careerCap")/(1-read("careerDilution")/100);
       return{x:base/1000,y:target/1e9,mark:true};
     })}));
-    lineChart("careerChartBreakEven",breakEvens,{xMin:150,xMax:400,min:0,label:"Exit valuation to recover four-year liquid wealth gap",xFormat:(v)=>`$${v}K`,yFormat:(v)=>`$${v.toFixed(1)}B`});
+    lineChart("careerChartBreakEven",breakEvens,{xMin:240,xMax:450,min:0,label:"Exit valuation to recover four-year liquid wealth gap",xFormat:(v)=>`$${v}K`,yFormat:(v)=>`$${v.toFixed(1)}B`});
   }
   function baseLifestyleMonthly() {
     return ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet"].reduce((total,id)=>total+Math.max(0,read(id)),0);
   }
-  function expenseBufferMonthly() { return baseLifestyleMonthly() * Math.max(0,read("lifeExpenseBufferRate")) / 100; }
+  function expenseBufferMonthly() { return baseLifestyleMonthly() * Math.max(0, read("lifeExpenseBufferRate")) / 100; }
   function upperLifestyleMonthly() { return baseLifestyleMonthly() + expenseBufferMonthly(); }
-  function incomeForSavings(row, include401k) { return include401k ? row.takeHome + row.retirement401k : row.takeHome; }
   function lifestyleSavingsRate(gross, spend, include401k) {
     const row=M.annualSavings(gross,spend,taxOptions());
-    return (include401k ? row.totalSavings : row.cashSurplus)/(incomeForSavings(row,include401k)||1);
+    return include401k ? row.totalSavings/(row.takeHome+row.retirement401k||1) : row.cashSurplus/(row.takeHome||1);
   }
   function requiredLifestyleBase(spend, target, include401k) {
     let low=0,high=2000000;
     for(let i=0;i<72;i++){
-      const mid=(low+high)/2;
+      const mid=(low+high)/2,row=M.annualSavings(mid,spend,taxOptions());
       if(lifestyleSavingsRate(mid,spend,include401k)<target)low=mid;else high=mid;
     }
     return high;
   }
   function updateLifestyle() {
-    const listed=baseLifestyleMonthly(),expenseBuffer=expenseBufferMonthly(),monthly=listed+expenseBuffer,annual=monthly*12,base=read("careerBase"),include401k=$("lifeInclude401k").checked,target=read("lifeSavingsTarget")/100;
-    const row=M.annualSavings(base,annual,taxOptions()),required=requiredLifestyleBase(annual,target,include401k),requiredRow=M.annualSavings(required,annual,taxOptions()),required50=requiredLifestyleBase(annual,.5,include401k);
-    $("lifeBaseTotal").textContent=money(listed)+"/mo";
+    const observed=privateInputs.observedSpend||{};
+    $("careerObservedExCarHousing").textContent=money(observed.excludingHousingAndCar||0);
+    $("careerObservedAll").textContent=money(observed.total||0);
+    $("careerObservedHousing").textContent=money(observed.housing||0);
+    $("careerObservedCar").textContent=money(observed.car||0);
+    $("careerObservedFood").textContent=money(observed.foodAndDrink||0);
+    $("careerObservedDrinks").textContent=money(observed.drinks||0);
+    $("careerObservedGas").textContent=money(observed.gasRecentThreeMonth||0);
+    $("careerObservedGas6").textContent=money(observed.gasSixMonth||0);
+    const baseMonthly=baseLifestyleMonthly(),expenseBuffer=expenseBufferMonthly(),monthly=baseMonthly+expenseBuffer,annual=monthly*12,base=read("careerBase"),include401k=$("lifeInclude401k").checked,target=read("lifeSavingsTarget")/100;
+    const row=M.annualSavings(base,annual,taxOptions());
+    $("lifeBaseTotal").textContent=money(baseMonthly)+"/mo";
     $("lifeExpenseBufferLabel").textContent=read("lifeExpenseBufferRate").toFixed(0)+"% expense headroom";
     $("lifeExpenseBufferTotal").textContent=money(expenseBuffer)+"/mo";
     $("lifeExpenseBufferValue").textContent=read("lifeExpenseBufferRate").toFixed(0)+"%";
     $("lifeSavingsTargetValue").textContent=read("lifeSavingsTarget").toFixed(0)+"%";
     $("lifeTotal").textContent=money(monthly)+"/mo · "+money(annual)+"/yr";
+    const required=requiredLifestyleBase(annual,target,include401k),required50=requiredLifestyleBase(annual,0.5,include401k);
     $("lifeRequiredBase").textContent=money(required);
     $("life50RequiredBase").textContent=money(required50);
+    const currentBase=read("careerBase"), currentRow=M.annualSavings(currentBase,annual,taxOptions()), requiredRow=M.annualSavings(required,annual,taxOptions()), yearOneTotalComp=requiredLifestyleBase(annual+Math.max(0,read("careerUpfront")),target,include401k), yearOneBase=Math.max(0,yearOneTotalComp-Math.max(0,read("careerBonus"))), anchor=Math.ceil(required/50000)*50000;
+    const signoff=currentBase>=required?`At your current ${money(currentBase)} base, the model clears this savings floor by ${money(currentRow.totalSavings-(currentRow.takeHome+currentRow.retirement401k)*target)} in annual savings.`:`At your current ${money(currentBase)} base, modeled cash flow is ${money(currentRow.cashSurplus)} per year after the buffered budget. The required recurring base is ${money(required)}; sign-on pay and equity are excluded.`;
+    $("careerCostThesis").textContent=`Listed expenses are ${money(baseMonthly)}/month. The ${read("lifeExpenseBufferRate").toFixed(0)}% minimum headroom adds ${money(expenseBuffer)}/month, making the buffered budget ${money(monthly)}/month (${money(annual)}/year). Set the savings slider to at least 20% of modeled income; at the selected ${pct(target)} rate, the recurring base floor is ${money(required)} and modeled cash take-home is ${money(requiredRow.takeHome)}/year. The separate 50% savings case requires ${money(required50)} base. A rounded ask at the selected floor is ${money(anchor)}. ${signoff} For Year 1, including ${money(Math.max(0,read("careerUpfront")))} of planned purchases and the ${money(Math.max(0,read("careerBonus")))} gross sign-on, the selected savings floor requires ${money(yearOneBase)} base. Employee 401(k) is ${money(read("career401k"))}/year and counts toward savings when enabled; equity is excluded.`;
     $("lifeCashSavings").textContent=money(row.cashSurplus/12)+"/mo";
     $("lifeActualRate").textContent=pct(lifestyleSavingsRate(base,annual,include401k));
     $("lifeAnnualSavings").textContent=money(row.totalSavings);
-    const anchor=Math.ceil(required/50000)*50000;
-    $("careerCostThesis").textContent=`Listed expenses are ${money(listed)}/month. A ${read("lifeExpenseBufferRate").toFixed(0)}% minimum expense headroom adds ${money(expenseBuffer)}/month, making the buffered budget ${money(monthly)}/month (${money(annual)}/year). Save at least ${pct(target)} of modeled income; the recurring base floor is ${money(required)}, with about ${money(requiredRow.takeHome)}/year in cash take-home. The separate 50% savings case requires ${money(required50)} base. A rounded ask at the selected floor is ${money(anchor)}. At the current base, cash flow after buffered costs is ${money(row.cashSurplus)}/year. The employee 401(k) counts toward savings when enabled; equity is excluded.`;
-  }
-  function summaryTable(id) {
-    return Array.from(document.querySelectorAll(`#${id} tr`)).map((row) => Array.from(row.cells).map((cell) => cell.textContent.trim()).join(" | ")).filter(Boolean).join("\n");
-  }
-  function updateSummaryText() {
-    const labels = (id) => ({careerInflation:"Wealth display",lifeSavingsTarget:"Minimum savings rate",lifeExpenseBufferRate:"Minimum expense headroom",lifeInclude401k:"Count 401(k) toward savings target"})[id] || document.querySelector(`label[for="${id}"]`)?.textContent.trim() || id;
-    const value = (id) => {
-      const el = $(id);
-      if (!el) return "";
-      if (el.type === "checkbox") return el.checked ? "Included" : "Not included";
-      if (el.tagName === "SELECT") return el.options[el.selectedIndex]?.textContent.trim() || el.value;
-      return el.value;
-    };
-    const lifestyleIds = ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet"];
-    const inputIds = [...ids.filter((id) => !id.startsWith("life")), "careerInflation", "lifeSavingsTarget", "lifeExpenseBufferRate", "lifeInclude401k"];
-    const kpis = Array.from(document.querySelectorAll(".career-kpi")).map((item) => {
-      const label = item.querySelector("span")?.textContent.trim();
-      const result = item.querySelector("strong")?.textContent.trim();
-      return label && result ? `${label}: ${result}` : "";
-    }).filter(Boolean);
-    const lines = [
-      "COMPENSATION & LIFESTYLE PLANNER",
-      `Generated: ${new Date().toLocaleString()}`,
-      "",
-      "MONTHLY LIFESTYLE COSTS",
-      ...lifestyleIds.map((id) => `${labels(id)}: ${money(read(id))}/month`),
-      `Listed monthly expenses: ${money(baseLifestyleMonthly())}`,
-      `Expense allowance (${read("lifeExpenseBufferRate")}%): ${money(expenseBufferMonthly())}/month`,
-      `Budgeted monthly costs with expense allowance: ${money(upperLifestyleMonthly())}`,
-      `Budgeted annual costs with expense allowance: ${money(upperLifestyleMonthly() * 12)}`,
-      `Pay comparison budget applied: ${money(read("careerSpend"))}/year (${money(read("careerSpend") / 12)}/month). If this differs from the detailed cost total, use “Apply monthly lifestyle to comparison” to sync them.`,
-      "",
-      "CALCULATOR SETUP",
-      ...inputIds.map((id) => `${labels(id)}: ${value(id)}`),
-      "",
-      "CURRENT CALCULATED SUMMARY",
-      $("careerCostThesis").textContent.trim(),
-      `Base required for a 50% savings target: ${money(requiredLifestyleBase(upperLifestyleMonthly()*12,.5,$("lifeInclude401k").checked))}`,
-      ...kpis,
-      "",
-      "COMPENSATION CHECKPOINTS",
-      summaryTable("careerPayTable"),
-      "",
-      "FOUR-YEAR CAREER PATHS",
-      summaryTable("careerPathTable"),
-      "",
-      "LONG-TERM WEALTH MILESTONES",
-      summaryTable("careerAgeTable"),
-      "",
-      "EQUITY ANALYSIS",
-      $("careerEquitySummary").textContent.trim(),
-      ...[500000000,1000000000,5000000000].map((exit) => `At illustrative company value ${money(exit)}: ${money(allGrantValue(exit).afterTax)} after tax across configured grants.`),
-      "",
-      "METHOD AND LIMITS",
-      ...Array.from(document.querySelectorAll(".career-assumptions p")).map((paragraph) => paragraph.textContent.trim()),
-      "This browser tool does not connect to financial accounts. It stores editable values in this browser only."
-    ];
-    $("careerSummaryText").value = lines.filter((line) => line !== undefined).join("\n");
   }
   function update() {
-    updateLifestyle(); updatePay(); updateEquity(); updateCareer(); updateSummaryText(); persist();
+    updateLifestyle(); updatePay(); updateEquity(); updateCareer(); persist();
   }
   function applyLifestyle() {
     set("careerSpend",Math.round(upperLifestyleMonthly()*12));
     update();
   }
   function preset(key) {
-    const values={"example-1":150000,"example-2":200000,"example-3":250000,"example-4":300000,"company-a-1":350000,"company-a-2":400000};
+    const values={current:240000,"senior-low":300000,"senior-mid":350000,"senior-high":400000,"snap-l4":450000,"snap-l5":675000};
     if(values[key]!=null){set("careerBase",values[key]);document.querySelectorAll("[data-career-preset]").forEach(b=>b.classList.toggle("active",b.dataset.careerPreset===key));}
     update();
   }
   function exportCsv() {
-    const rows = [["Section", "Metric", "Value"]];
-    const fieldLabel = (id) => document.querySelector(`label[for="${id}"]`)?.textContent.trim() || id;
-    rows.push(["Report", "Generated", new Date().toISOString()]);
-    rows.push(["Budget", "Listed monthly expenses", baseLifestyleMonthly()], ["Budget", "Expense headroom rate", read("lifeExpenseBufferRate")], ["Budget", "Expense headroom amount", expenseBufferMonthly()], ["Budget", "Monthly buffered cost", upperLifestyleMonthly()], ["Budget", "Annual buffered cost", upperLifestyleMonthly()*12], ["Savings", "Minimum savings rate", read("lifeSavingsTarget")]);
-    ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeExpenseBufferRate"].forEach((id) => rows.push(["Budget / savings", fieldLabel(id), read(id)]));
-    ids.filter((id) => !id.startsWith("life") && id !== "careerInflationRate").forEach((id) => { const el = $(id); const value = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? el.value : read(id); rows.push(["Planning inputs", fieldLabel(id), value]); });
-    rows.push(["Planning inputs", "Wealth display", $("careerInflation").value]);
-    const spending = read("careerSpend"), base = read("careerBase"), tax = taxOptions();
-    const summary = M.annualSavings(base, spending, tax);
-    rows.push(["Summary", "Monthly take-home", summary.takeHome / 12]);
-    rows.push(["Summary", "Annual cash surplus", summary.cashSurplus]);
-    rows.push(["Summary", "Annual total savings", summary.totalSavings]);
-    rows.push(["Summary", "Savings rate", summary.totalSavings / (summary.takeHome + summary.retirement401k || 1)]);
-    rows.push(["Summary", "Investable assets after reserve and purchases", Math.max(0, read("careerLiquid") - read("careerUpfront") - read("careerReserve"))]);
-    const annualBufferedCost=upperLifestyleMonthly()*12;
-    const recurringBase=requiredLifestyleBase(annualBufferedCost,read("lifeSavingsTarget")/100,$("lifeInclude401k").checked);
-    const yearOneGross=requiredLifestyleBase(annualBufferedCost+Math.max(0,read("careerUpfront")),read("lifeSavingsTarget")/100,$("lifeInclude401k").checked);
-    rows.push(["Summary", "Required recurring base for buffered costs + savings target", recurringBase], ["Summary", "Required year-one base after gross sign-on", Math.max(0,yearOneGross-Math.max(0,read("careerBonus")))]);
-    snapshots().forEach((row) => { const checkpoint = money(row.base); rows.push(["Pay checkpoint", `${checkpoint} base · monthly take-home`, row.takeHome / 12], ["Pay checkpoint", `${checkpoint} base · annual cash surplus`, row.cashSurplus], ["Pay checkpoint", `${checkpoint} base · annual 401(k)`, row.retirement401k], ["Pay checkpoint", `${checkpoint} base · total annual savings`, row.totalSavings]); });
-    const start = read("careerSnapStart"), l4 = read("careerSnapL4"), l5 = read("careerSnapL5");
-    const paths = {"Company A scenario": [start,l4,l4,l5], "Company B · no promotion": [base,base,base,base], "Company B · moderate growth": [base,read("careerPromotionBase"),read("careerPromotionBase"),read("careerPromotionBase")]};
-    Object.entries(paths).forEach(([name, bases]) => {
-      const result = pathPortfolio(bases);
-      rows.push(["Four-year scenario", `${name} · annual base salaries`, bases.join(" | ")]);
-      rows.push(["Four-year scenario", `${name} · invested portfolio`, result.value]);
-      rows.push(["Four-year scenario", `${name} · accessible reserve`, result.reserve]);
-      rows.push(["Four-year scenario", `${name} · unfunded expenses`, result.unfunded]);
-    });
-    [500000000,1000000000,5000000000].forEach((exit) => rows.push(["Equity scenario", `Illustrative company value ${money(exit)}`, allGrantValue(exit).afterTax]));
-    const csv = rows.map((row) => row.map((value) => `"${String(value ?? "").replaceAll('"','""')}"`).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
-    const a = document.createElement("a"); a.href = url; a.download = "compensation-planning-snapshot.csv"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const rows=[["Base salary","Monthly take-home","Annual cash surplus","Annual 401k","Total annual savings","Conventional savings rate"]];
+    snapshots().forEach((row)=>rows.push([row.base.toFixed(0),(row.takeHome/12).toFixed(2),row.cashSurplus.toFixed(2),row.retirement401k.toFixed(2),row.totalSavings.toFixed(2),(row.totalSavings/(row.takeHome+row.retirement401k||1)).toFixed(4)]));
+    const csv=rows.map(row=>row.join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+    const a=document.createElement("a");a.href=url;a.download="compensation-scenario-comparison.csv";a.click();URL.revokeObjectURL(url);
   }
-
   restore();
-  set("careerPayout1", privateInputs.payout1 ?? 0);
-  set("careerPayout2", privateInputs.payout2 ?? 0);
-  set("careerPayout3", privateInputs.payout3 ?? 0);
-  set("careerStartingAt27", privateInputs.startingAt27 ?? 25000);
-  set("careerSavingsAfter27", privateInputs.savingsAfter27 ?? 50000);
+  set("careerPayout1", privateInputs.payout1 ?? 2000000);
+  set("careerPayout2", privateInputs.payout2 ?? 3000000);
+  set("careerPayout3", privateInputs.payout3 ?? 2000000);
+  set("careerStartingAt27", privateInputs.startingAt27 ?? 450000);
+  set("careerSavingsAfter27", privateInputs.savingsAfter27 ?? 250000);
   ids.forEach((id)=>$(id)?.addEventListener("input",update));
   ["lifeInclude401k","lifeSavingsTarget","lifeExpenseBufferRate"].forEach((id)=>$(id)?.addEventListener("change",update));
   $("lifeApply").addEventListener("click",applyLifestyle);
@@ -392,16 +328,5 @@
     document.querySelectorAll("[data-career-pane-content]").forEach((p)=>p.hidden=p.dataset.careerPaneContent!==b.dataset.careerPane);
   }));
   $("careerExport").addEventListener("click",exportCsv);
-  $("careerCopySummary").addEventListener("click", async () => {
-    const summary = $("careerSummaryText");
-    try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(summary.value);
-      else { summary.focus(); summary.select(); if (!document.execCommand("copy")) throw new Error("Copy unavailable"); }
-      $("careerCopyStatus").textContent = "Full summary copied. Paste it wherever you need it.";
-    } catch (_) {
-      summary.focus(); summary.select();
-      $("careerCopyStatus").textContent = "Select the summary text and copy it.";
-    }
-  });
   update();
 })();
