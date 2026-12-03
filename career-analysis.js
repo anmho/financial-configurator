@@ -3,10 +3,10 @@
   const M = window.CareerModel;
   const privateInputs = window.CAREER_PRIVATE_INPUTS || {};
   const $ = (id) => document.getElementById(id);
-  const ids = ["careerBase","careerSpend","careerLiquid","careerUpfront","careerReserve","career401k","careerOptions","careerStrike","careerCap","careerDilution","careerTax","careerReturn","careerExit","careerVested","careerPreference","careerSalaryTrade","careerExtraOptions","careerSuccess","careerExitYear","careerInflationRate","careerSnapStart","careerSnapL4","careerSnapL5","careerPremium","careerAge","careerPayout1","careerPayout2","careerPayout3","careerStartingAt27","careerSavingsAfter27","careerBonus","careerPromotionBase","grant2Options","grant2Strike","grant2Cap","grant2Dilution","grant2Vested","grant3Options","grant3Strike","grant3Cap","grant3Dilution","grant3Vested","lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeSavingsTarget","lifeInclude401k"];
+  const ids = ["careerBase","careerSpend","careerLiquid","careerUpfront","careerReserve","career401k","careerOptions","careerStrike","careerCap","careerDilution","careerTax","careerReturn","careerExit","careerVested","careerPreference","careerSalaryTrade","careerExtraOptions","careerSuccess","careerExitYear","careerInflationRate","careerSnapStart","careerSnapL4","careerSnapL5","careerPremium","careerAge","careerPayout1","careerPayout2","careerPayout3","careerStartingAt27","careerSavingsAfter27","careerBonus","careerPromotionBase","grant2Options","grant2Strike","grant2Cap","grant2Dilution","grant2Vested","grant3Options","grant3Strike","grant3Cap","grant3Dilution","grant3Vested","lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeContingencyRate","lifeSavingsTarget","lifeInclude401k"];
   const initial = {
     careerBase: privateInputs.currentBase ?? 150000,
-    careerSpend: 60000,
+    careerSpend: 81360,
     careerLiquid: privateInputs.liquidAssets ?? 25000,
     careerUpfront: privateInputs.initialUpfront ?? 0,
     careerReserve: privateInputs.reserveTarget ?? 10000,
@@ -23,8 +23,8 @@
     grant2Options:0, grant2Strike:0, grant2Cap:100000000, grant2Dilution:40, grant2Vested:100,
     grant3Options:0, grant3Strike:0, grant3Cap:100000000, grant3Dilution:40, grant3Vested:100,
     lifeRent:2500, lifeParking:150, lifeUtilities:250, lifeVehicle:500, lifeLiving:800,
-    lifeDental:0, lifeDiscretionary:700, lifeTravel:300, lifeBuffer:300, lifeGas:150,
-    lifeHealthClub:0, lifeStorage:0, lifePet:0, lifeSavingsTarget:35, lifeInclude401k:true
+    lifeDental:0, lifeDiscretionary:700, lifeTravel:300, lifeBuffer:300, lifeGas:150, lifeContingencyRate:20,
+    lifeHealthClub:0, lifeStorage:0, lifePet:0, lifeSavingsTarget:50, lifeInclude401k:true
   };
   const currency = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
   const compact = new Intl.NumberFormat("en-US", { notation:"compact", maximumFractionDigits:1 });
@@ -36,11 +36,11 @@
   const taxOptions = () => ({ retirement401k: read("career401k"), region:"ca" });
   function persist() {
     const data = Object.fromEntries(ids.map((id) => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]));
-    try { localStorage.setItem("public-compensation-planner-v1", JSON.stringify(data)); } catch (_) {}
+    try { localStorage.setItem("public-compensation-planner-v2", JSON.stringify(data)); } catch (_) {}
   }
   function restore() {
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem("public-compensation-planner-v1") || "null"); } catch (_) {}
+    try { saved = JSON.parse(localStorage.getItem("public-compensation-planner-v2") || "null"); } catch (_) {}
     ids.forEach((id) => { if ($(id)?.type === "checkbox") $(id).checked = saved && saved[id] !== undefined ? saved[id] : !!initial[id]; else set(id, saved && saved[id] !== undefined ? saved[id] : initial[id] ?? ""); });
   }
   function lineChart(elementId, series, opts = {}) {
@@ -148,8 +148,8 @@
     $("careerInvestable").textContent=money(investable);
     $("careerReserveAfter").textContent=money(reserveAfterPurchases);
     $("careerReserveAfter").classList.toggle("reserve-low",reserveAfterPurchases<read("careerReserve"));
-    const table=snapshots();
-    $("careerPayTable").innerHTML=table.map((row)=>`<tr><td>${money(row.base)}</td><td>${money(row.takeHome/12)}</td><td>${money(row.cashSurplus)}</td><td>${money(row.retirement401k)}</td><td>${money(row.totalSavings)}</td><td>${pct(row.totalSavings/(row.takeHome+row.retirement401k||1))}</td></tr>`).join("");
+    const table=snapshots(), targetRate=read("lifeSavingsTarget")/100;
+    $("careerPayTable").innerHTML=table.map((row)=>{const rate=row.totalSavings/(row.takeHome+row.retirement401k||1);return `<tr><td>${money(row.base)}</td><td>${money(row.takeHome/12)}</td><td>${money(row.cashSurplus)}</td><td>${money(row.retirement401k)}</td><td>${money(row.totalSavings)}</td><td>${pct(rate)}</td><td>${rate>=targetRate?`Meets ${pct(targetRate)} goal`:`Below ${pct(targetRate)} goal`}</td></tr>`;}).join("");
     const marks=[150000,200000,250000,300000,350000,400000];
     barChart("careerChartPay",marks.map((b)=>{const x=M.annualSavings(b,spend,o);return{label:`$${Math.round(b/1000)}K`,parts:[{label:"Lifestyle",value:spend/12,color:colors[1]},{label:"Cash savings",value:Math.max(0,x.cashSurplus/12),color:colors[0]},{label:"401(k)",value:x.retirement401k/12,color:colors[2]},{label:"Deficit",value:Math.min(0,x.cashSurplus/12),color:colors[4]}]};}),{label:"Monthly take-home allocation at salary checkpoints"});
     lineChart("careerChartSavings",[{name:"Total diversified savings",color:colors[0],points:Array.from({length:51},(_,i)=>{const b=50000+i*5000;return{x:b,y:M.annualSavings(b,spend,o).totalSavings,mark:b===350000||b===400000};})}],{xMin:50000,xMax:300000,min:0,thresholds:[50000,100000,150000],label:"Annual diversified savings by base salary",xFormat:(v)=>`$${Math.round(v/1000)}K`,yFormat:(v)=>`$${Math.round(v/1000)}K`});
@@ -223,8 +223,14 @@
     })}));
     lineChart("careerChartBreakEven",breakEvens,{xMin:150,xMax:400,min:0,label:"Exit valuation to recover four-year liquid wealth gap",xFormat:(v)=>`$${v}K`,yFormat:(v)=>`$${v.toFixed(1)}B`});
   }
-  function upperLifestyleMonthly() {
+  function baseLifestyleMonthly() {
     return ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet"].reduce((total,id)=>total+Math.max(0,read(id)),0);
+  }
+  function lifestyleBufferAmount() {
+    return baseLifestyleMonthly() * Math.max(0, read("lifeContingencyRate")) / 100;
+  }
+  function upperLifestyleMonthly() {
+    return baseLifestyleMonthly() + lifestyleBufferAmount();
   }
   function lifestyleSavingsRate(gross, spend, include401k) {
     const row=M.annualSavings(gross,spend,taxOptions());
@@ -236,8 +242,10 @@
     return high;
   }
   function updateLifestyle() {
-    const monthly=upperLifestyleMonthly(),annual=monthly*12,base=read("careerBase"),include401k=$("lifeInclude401k").checked,target=read("lifeSavingsTarget")/100;
+    const beforeBuffer=baseLifestyleMonthly(),buffer=lifestyleBufferAmount(),monthly=beforeBuffer+buffer,annual=monthly*12,base=read("careerBase"),include401k=$("lifeInclude401k").checked,target=read("lifeSavingsTarget")/100;
     const row=M.annualSavings(base,annual,taxOptions());
+    $("lifeBaseTotal").textContent=money(beforeBuffer)+"/mo";
+    $("lifeBufferTotal").textContent=money(buffer)+"/mo · "+read("lifeContingencyRate")+"%";
     $("lifeTotal").textContent=money(monthly)+"/mo · "+money(annual)+"/yr";
     $("lifeRequiredBase").textContent=money(requiredLifestyleBase(annual,target,include401k));
     $("lifeCashSavings").textContent=money(row.cashSurplus/12)+"/mo";
@@ -269,8 +277,10 @@
       "",
       "MONTHLY LIFESTYLE COSTS",
       ...lifestyleIds.map((id) => `${labels(id)}: ${money(read(id))}/month`),
-      `Monthly lifestyle total: ${money(upperLifestyleMonthly())}`,
-      `Annualized lifestyle cost: ${money(upperLifestyleMonthly() * 12)}`,
+      `Monthly cost before spending buffer: ${money(baseLifestyleMonthly())}`,
+      `Spending buffer (${read("lifeContingencyRate")}%): ${money(lifestyleBufferAmount())}/month`,
+      `True monthly cost including spending buffer: ${money(upperLifestyleMonthly())}`,
+      `Annualized cost including spending buffer: ${money(upperLifestyleMonthly() * 12)}`,
       `Pay comparison budget applied: ${money(read("careerSpend"))}/year (${money(read("careerSpend") / 12)}/month). If this differs from the detailed cost total, use “Apply monthly lifestyle to comparison” to sync them.`,
       "",
       "CALCULATOR SETUP",
@@ -314,8 +324,8 @@
     const rows = [["Section", "Metric", "Value"]];
     const fieldLabel = (id) => document.querySelector(`label[for="${id}"]`)?.textContent.trim() || id;
     rows.push(["Report", "Generated", new Date().toISOString()]);
-    rows.push(["Budget", "Monthly lifestyle total", upperLifestyleMonthly()]);
-    ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet"].forEach((id) => rows.push(["Monthly budget", fieldLabel(id), read(id)]));
+    rows.push(["Budget", "Monthly costs before spending buffer", baseLifestyleMonthly()], ["Budget", "Spending buffer percent", read("lifeContingencyRate")], ["Budget", "Spending buffer amount", lifestyleBufferAmount()], ["Budget", "Monthly cost including spending buffer", upperLifestyleMonthly()]);
+    ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeContingencyRate"].forEach((id) => rows.push(["Monthly budget", fieldLabel(id), read(id)]));
     ids.filter((id) => !id.startsWith("life") && id !== "careerInflationRate").forEach((id) => { const el = $(id); const value = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? el.value : read(id); rows.push(["Planning inputs", fieldLabel(id), value]); });
     rows.push(["Planning inputs", "Wealth display", $("careerInflation").value]);
     const spending = read("careerSpend"), base = read("careerBase"), tax = taxOptions();
@@ -350,7 +360,7 @@
   set("careerStartingAt27", privateInputs.startingAt27 ?? 25000);
   set("careerSavingsAfter27", privateInputs.savingsAfter27 ?? 50000);
   ids.forEach((id)=>$(id)?.addEventListener("input",update));
-  ["lifeInclude401k","lifeSavingsTarget"].forEach((id)=>$(id)?.addEventListener("change",update));
+  ["lifeInclude401k","lifeSavingsTarget","lifeContingencyRate"].forEach((id)=>$(id)?.addEventListener("change",update));
   $("lifeApply").addEventListener("click",applyLifestyle);
   $("careerInflation").addEventListener("change",update);
   document.querySelectorAll("[data-career-preset]").forEach((b)=>b.addEventListener("click",()=>preset(b.dataset.careerPreset)));
