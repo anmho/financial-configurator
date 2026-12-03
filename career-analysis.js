@@ -3,10 +3,10 @@
   const M = window.CareerModel;
   const privateInputs = window.CAREER_PRIVATE_INPUTS || {};
   const $ = (id) => document.getElementById(id);
-  const ids = ["careerBase","careerSpend","careerLiquid","careerUpfront","careerReserve","career401k","careerOptions","careerStrike","careerCap","careerDilution","careerTax","careerReturn","careerExit","careerVested","careerPreference","careerSalaryTrade","careerExtraOptions","careerSuccess","careerExitYear","careerInflationRate","careerSnapStart","careerSnapL4","careerSnapL5","careerPremium","careerAge","careerPayout1","careerPayout2","careerPayout3","careerStartingAt27","careerSavingsAfter27","careerBonus","careerPromotionBase","grant2Options","grant2Strike","grant2Cap","grant2Dilution","grant2Vested","grant3Options","grant3Strike","grant3Cap","grant3Dilution","grant3Vested","lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeBufferRate","lifeSavingsTarget","lifeInclude401k"];
+  const ids = ["careerBase","careerSpend","careerLiquid","careerUpfront","careerReserve","career401k","careerOptions","careerStrike","careerCap","careerDilution","careerTax","careerReturn","careerExit","careerVested","careerPreference","careerSalaryTrade","careerExtraOptions","careerSuccess","careerExitYear","careerInflationRate","careerSnapStart","careerSnapL4","careerSnapL5","careerPremium","careerAge","careerPayout1","careerPayout2","careerPayout3","careerStartingAt27","careerSavingsAfter27","careerBonus","careerPromotionBase","grant2Options","grant2Strike","grant2Cap","grant2Dilution","grant2Vested","grant3Options","grant3Strike","grant3Cap","grant3Dilution","grant3Vested","lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeExpenseBufferRate","lifeBufferRate","lifeSavingsTarget","lifeInclude401k"];
   const initial = {
     careerBase: privateInputs.currentBase ?? 150000,
-    careerSpend: 67800,
+    careerSpend: 81360,
     careerLiquid: privateInputs.liquidAssets ?? 25000,
     careerUpfront: privateInputs.initialUpfront ?? 0,
     careerReserve: privateInputs.reserveTarget ?? 10000,
@@ -23,7 +23,7 @@
     grant2Options:0, grant2Strike:0, grant2Cap:100000000, grant2Dilution:40, grant2Vested:100,
     grant3Options:0, grant3Strike:0, grant3Cap:100000000, grant3Dilution:40, grant3Vested:100,
     lifeRent:2500, lifeParking:150, lifeUtilities:250, lifeVehicle:500, lifeLiving:800,
-    lifeDental:0, lifeDiscretionary:700, lifeTravel:300, lifeBuffer:300, lifeGas:150, lifeBufferRate:10,
+    lifeDental:0, lifeDiscretionary:700, lifeTravel:300, lifeBuffer:300, lifeGas:150, lifeExpenseBufferRate:20, lifeBufferRate:10,
     lifeHealthClub:0, lifeStorage:0, lifePet:0, lifeSavingsTarget:50, lifeInclude401k:true
   };
   const currency = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
@@ -36,23 +36,24 @@
   const taxOptions = () => ({ retirement401k: read("career401k"), region:"ca" });
   function persist() {
     const data = Object.fromEntries(ids.map((id) => [id, $(id).type === "checkbox" ? $(id).checked : $(id).value]));
-    try { localStorage.setItem("public-compensation-planner-v3", JSON.stringify(data)); } catch (_) {}
+    try { localStorage.setItem("public-compensation-planner-v4", JSON.stringify(data)); } catch (_) {}
   }
   function restore() {
     let saved = null, legacy = false;
     try {
-      const current = localStorage.getItem("public-compensation-planner-v3");
-      const old = current ? null : localStorage.getItem("public-compensation-planner-v2");
+      const current = localStorage.getItem("public-compensation-planner-v4");
+      const old = current ? null : (localStorage.getItem("public-compensation-planner-v3") || localStorage.getItem("public-compensation-planner-v2"));
       saved = JSON.parse(current || old || "null"); legacy = !!old;
     } catch (_) {}
     ids.forEach((id) => {
       let value = saved && saved[id] !== undefined ? saved[id] : initial[id];
+      if (legacy && id === "lifeExpenseBufferRate") value = 20;
       if (legacy && id === "lifeBufferRate") value = 10;
-      if (legacy && id === "careerSpend" && Math.abs(Number(value) - 81360) < 1) value = null;
+      if (legacy && id === "careerSpend" && Math.abs(Number(value) - 67800) < 1) value = null;
       if ($(id)?.type === "checkbox") $(id).checked = value !== undefined && value !== null ? value : !!initial[id];
       else if (value !== null) set(id, value ?? "");
     });
-    if (legacy && Math.abs(Number(saved?.careerSpend) - 81360) < 1) set("careerSpend", Math.round(baseLifestyleMonthly() * 12));
+    if (legacy && Math.abs(Number(saved?.careerSpend) - 67800) < 1) set("careerSpend", Math.round(upperLifestyleMonthly() * 12));
   }
   function lineChart(elementId, series, opts = {}) {
     const host = $(elementId); if (!host) return;
@@ -237,7 +238,8 @@
   function baseLifestyleMonthly() {
     return ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet"].reduce((total,id)=>total+Math.max(0,read(id)),0);
   }
-  function upperLifestyleMonthly() { return baseLifestyleMonthly(); }
+  function expenseBufferMonthly() { return baseLifestyleMonthly() * Math.max(0,read("lifeExpenseBufferRate")) / 100; }
+  function upperLifestyleMonthly() { return baseLifestyleMonthly() + expenseBufferMonthly(); }
   function incomeForSavings(row, include401k) { return include401k ? row.takeHome + row.retirement401k : row.takeHome; }
   function lifestyleBufferAmount(gross = read("careerBase"), include401k = $("lifeInclude401k").checked) {
     const row=M.annualSavings(gross,0,taxOptions());
@@ -260,10 +262,12 @@
     return Math.max(requiredForRate(target),requiredForRate(minimumBufferRate,true));
   }
   function updateLifestyle() {
-    const beforeBuffer=baseLifestyleMonthly(),monthly=beforeBuffer,annual=monthly*12,base=read("careerBase"),include401k=$("lifeInclude401k").checked,target=read("lifeSavingsTarget")/100,bufferRate=read("lifeBufferRate")/100;
+    const beforeBuffer=baseLifestyleMonthly(),expenseBuffer=expenseBufferMonthly(),monthly=beforeBuffer+expenseBuffer,annual=monthly*12,base=read("careerBase"),include401k=$("lifeInclude401k").checked,target=read("lifeSavingsTarget")/100,bufferRate=read("lifeBufferRate")/100;
     const row=M.annualSavings(base,annual,taxOptions()),required=requiredLifestyleBase(annual,target,include401k,bufferRate),requiredRow=M.annualSavings(required,annual,taxOptions());
     $("lifeBaseTotal").textContent=money(beforeBuffer)+"/mo";
-    $("lifeBufferLabel").textContent=read("lifeBufferRate").toFixed(0)+"% minimum buffer · within savings";
+    $("lifeExpenseBufferLabel").textContent=read("lifeExpenseBufferRate").toFixed(0)+"% expense allowance";
+    $("lifeExpenseBufferTotal").textContent=money(expenseBuffer)+"/mo";
+    $("lifeBufferLabel").textContent=read("lifeBufferRate").toFixed(0)+"% minimum cash buffer · within savings";
     const currentBuffer=lifestyleBufferAmount(base,include401k),targetBuffer=lifestyleBufferAmount(required,include401k);
     $("lifeBufferTotal").textContent=money(currentBuffer)+"/yr · "+money(currentBuffer/12)+"/mo";
     $("lifeTotal").textContent=money(monthly)+"/mo · "+money(annual)+"/yr";
@@ -272,7 +276,7 @@
     $("lifeActualRate").textContent=pct(lifestyleSavingsRate(base,annual,include401k));
     $("lifeAnnualSavings").textContent=money(row.totalSavings);
     const bufferShortfall=Math.max(0,currentBuffer-row.cashSurplus);
-    $("careerCostThesis").textContent=`Recurring costs are ${money(monthly)}/month (${money(annual)}/year). To meet the ${pct(target)} total savings target and at least ${pct(bufferRate)} in cash buffer, modeled recurring base pay is ${money(required)}. At that base, annual cash take-home is about ${money(requiredRow.takeHome)}; the minimum buffer is ${money(targetBuffer)}/year inside the overall savings pool. The buffer is not added to spending or counted again on top of savings. At the current base, cash flow after costs is ${money(row.cashSurplus)}/year${bufferShortfall>0?`; that leaves a ${money(bufferShortfall)} shortfall against the minimum buffer`:` and the buffer floor is met`}.`;
+    $("careerCostThesis").textContent=`Listed expenses are ${money(beforeBuffer)}/month. A ${read("lifeExpenseBufferRate").toFixed(0)}% expense allowance adds ${money(expenseBuffer)}/month, bringing the no-compromise budget to ${money(monthly)}/month (${money(annual)}/year). To meet the ${pct(target)} total savings target and at least ${pct(bufferRate)} in cash buffer, modeled recurring base pay is ${money(required)}. At that base, annual cash take-home is about ${money(requiredRow.takeHome)}; the minimum buffer is ${money(targetBuffer)}/year inside the overall savings pool, not on top. The rounded negotiation anchor is ${money(Math.ceil(required/100000)*100000)} base. At the current base, cash flow after costs is ${money(row.cashSurplus)}/year${bufferShortfall>0?`; that leaves a ${money(bufferShortfall)} shortfall against the minimum buffer`:` and the buffer floor is met`}.`;
   }
   function summaryTable(id) {
     return Array.from(document.querySelectorAll(`#${id} tr`)).map((row) => Array.from(row.cells).map((cell) => cell.textContent.trim()).join(" | ")).filter(Boolean).join("\n");
@@ -287,7 +291,7 @@
       return el.value;
     };
     const lifestyleIds = ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet"];
-    const inputIds = [...ids.filter((id) => !id.startsWith("life")), "careerInflation", "lifeSavingsTarget", "lifeBufferRate", "lifeInclude401k"];
+    const inputIds = [...ids.filter((id) => !id.startsWith("life")), "careerInflation", "lifeSavingsTarget", "lifeBufferRate", "lifeExpenseBufferRate", "lifeInclude401k"];
     const kpis = Array.from(document.querySelectorAll(".career-kpi")).map((item) => {
       const label = item.querySelector("span")?.textContent.trim();
       const result = item.querySelector("strong")?.textContent.trim();
@@ -299,8 +303,10 @@
       "",
       "MONTHLY LIFESTYLE COSTS",
       ...lifestyleIds.map((id) => `${labels(id)}: ${money(read(id))}/month`),
-      `Monthly recurring costs: ${money(baseLifestyleMonthly())}`,
-      `Annual recurring costs: ${money(upperLifestyleMonthly() * 12)}`,
+      `Listed monthly expenses: ${money(baseLifestyleMonthly())}`,
+      `Expense allowance (${read("lifeExpenseBufferRate")}%): ${money(expenseBufferMonthly())}/month`,
+      `Budgeted monthly costs with expense allowance: ${money(upperLifestyleMonthly())}`,
+      `Budgeted annual costs with expense allowance: ${money(upperLifestyleMonthly() * 12)}`,
       `Minimum cash buffer (${read("lifeBufferRate")}% of modeled income, within total savings, at current base): ${money(lifestyleBufferAmount())}/year`,
       `Pay comparison budget applied: ${money(read("careerSpend"))}/year (${money(read("careerSpend") / 12)}/month). If this differs from the detailed cost total, use “Apply monthly lifestyle to comparison” to sync them.`,
       "",
@@ -308,6 +314,7 @@
       ...inputIds.map((id) => `${labels(id)}: ${value(id)}`),
       "",
       "CURRENT CALCULATED SUMMARY",
+      $("careerCostThesis").textContent.trim(),
       ...kpis,
       "",
       "COMPENSATION CHECKPOINTS",
@@ -345,8 +352,8 @@
     const rows = [["Section", "Metric", "Value"]];
     const fieldLabel = (id) => document.querySelector(`label[for="${id}"]`)?.textContent.trim() || id;
     rows.push(["Report", "Generated", new Date().toISOString()]);
-    rows.push(["Budget", "Monthly recurring cost", baseLifestyleMonthly()], ["Budget", "Annual recurring cost", baseLifestyleMonthly()*12], ["Savings", "Minimum cash buffer rate", read("lifeBufferRate")], ["Savings", "Minimum cash buffer amount within savings pool", lifestyleBufferAmount()]);
-    ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeBufferRate"].forEach((id) => rows.push(["Budget / savings", fieldLabel(id), read(id)]));
+    rows.push(["Budget", "Listed monthly expenses", baseLifestyleMonthly()], ["Budget", "Expense allowance rate", read("lifeExpenseBufferRate")], ["Budget", "Expense allowance amount", expenseBufferMonthly()], ["Budget", "Monthly budgeted cost including allowance", upperLifestyleMonthly()], ["Budget", "Annual budgeted cost including allowance", upperLifestyleMonthly()*12], ["Savings", "Minimum cash buffer rate", read("lifeBufferRate")], ["Savings", "Minimum cash buffer amount within savings pool", lifestyleBufferAmount()]);
+    ["lifeRent","lifeParking","lifeUtilities","lifeVehicle","lifeLiving","lifeDental","lifeDiscretionary","lifeTravel","lifeBuffer","lifeGas","lifeHealthClub","lifeStorage","lifePet","lifeExpenseBufferRate","lifeBufferRate"].forEach((id) => rows.push(["Budget / savings", fieldLabel(id), read(id)]));
     ids.filter((id) => !id.startsWith("life") && id !== "careerInflationRate").forEach((id) => { const el = $(id); const value = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? el.value : read(id); rows.push(["Planning inputs", fieldLabel(id), value]); });
     rows.push(["Planning inputs", "Wealth display", $("careerInflation").value]);
     const spending = read("careerSpend"), base = read("careerBase"), tax = taxOptions();
@@ -356,7 +363,10 @@
     rows.push(["Summary", "Annual total savings", summary.totalSavings]);
     rows.push(["Summary", "Savings rate", summary.totalSavings / (summary.takeHome + summary.retirement401k || 1)]);
     rows.push(["Summary", "Investable assets after reserve and purchases", Math.max(0, read("careerLiquid") - read("careerUpfront") - read("careerReserve"))]);
-    rows.push(["Summary", "Required base for lifestyle savings target", requiredLifestyleBase(upperLifestyleMonthly() * 12, read("lifeSavingsTarget") / 100, $("lifeInclude401k").checked, read("lifeBufferRate") / 100)]);
+    const annualBufferedCost=upperLifestyleMonthly()*12;
+    const recurringBase=requiredLifestyleBase(annualBufferedCost,read("lifeSavingsTarget")/100,$("lifeInclude401k").checked,read("lifeBufferRate")/100);
+    const yearOneGross=requiredLifestyleBase(annualBufferedCost+Math.max(0,read("careerUpfront")),read("lifeSavingsTarget")/100,$("lifeInclude401k").checked,read("lifeBufferRate")/100);
+    rows.push(["Summary", "Required recurring base for buffered costs + savings target", recurringBase], ["Summary", "Required year-one base after gross sign-on", Math.max(0,yearOneGross-Math.max(0,read("careerBonus")))]);
     snapshots().forEach((row) => { const checkpoint = money(row.base); rows.push(["Pay checkpoint", `${checkpoint} base · monthly take-home`, row.takeHome / 12], ["Pay checkpoint", `${checkpoint} base · annual cash surplus`, row.cashSurplus], ["Pay checkpoint", `${checkpoint} base · annual 401(k)`, row.retirement401k], ["Pay checkpoint", `${checkpoint} base · total annual savings`, row.totalSavings]); });
     const start = read("careerSnapStart"), l4 = read("careerSnapL4"), l5 = read("careerSnapL5");
     const paths = {"Company A scenario": [start,l4,l4,l5], "Company B · no promotion": [base,base,base,base], "Company B · moderate growth": [base,read("careerPromotionBase"),read("careerPromotionBase"),read("careerPromotionBase")]};
@@ -381,7 +391,7 @@
   set("careerStartingAt27", privateInputs.startingAt27 ?? 25000);
   set("careerSavingsAfter27", privateInputs.savingsAfter27 ?? 50000);
   ids.forEach((id)=>$(id)?.addEventListener("input",update));
-  ["lifeInclude401k","lifeSavingsTarget","lifeBufferRate"].forEach((id)=>$(id)?.addEventListener("change",update));
+  ["lifeInclude401k","lifeSavingsTarget","lifeBufferRate","lifeExpenseBufferRate"].forEach((id)=>$(id)?.addEventListener("change",update));
   $("lifeApply").addEventListener("click",applyLifestyle);
   $("careerInflation").addEventListener("change",update);
   document.querySelectorAll("[data-career-preset]").forEach((b)=>b.addEventListener("click",()=>preset(b.dataset.careerPreset)));
