@@ -1,5 +1,5 @@
 # Compensation & Lifestyle Planner
 
-A general browser-based tool for comparing editable compensation, cost, spending-buffer, savings, and equity scenarios. Two independent sliders default to 20%: minimum headroom over expenses, and minimum savings as a share of modeled income. The 50% savings case is shown separately. Includes a copyable full calculation summary and a CSV export.
+A browser-based scenario planner with generic sample values. It runs entirely in the browser and does not connect to financial accounts. User-entered values are stored in this browser only. Do not enter sensitive account credentials.
 
-The planner uses generic examples, runs in the browser, and does not connect to financial accounts. Values are stored in this browser only. Do not enter sensitive account credentials.
+The career panel includes a dated Levels.fyi AI/ML compensation benchmark table for well-known employers, an exportable CSV, lifestyle and savings scenarios, equity modeling, and long-horizon comparisons. Compensation includes annualized equity and is not a guaranteed cash salary.

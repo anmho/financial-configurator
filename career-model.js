@@ -103,14 +103,14 @@
     return points;
   }
 
-  function snapStraikerScenario({ years = 4, returnRate = 0.07, spending = 144000, initialLiquid = 150000, upfront = 45000, reserve = 100000, retirement401k = 24500 } = {}) {
+  function exampleCareerScenario({ years = 4, returnRate = 0.07, spending = 60000, initialLiquid = 25000, upfront = 0, reserve = 10000, retirement401k = 24500 } = {}) {
     const investedStart = Math.max(0, initialLiquid - upfront - reserve);
-    const snapBases = [190000, 450000, 450000, 675000];
-    const straiker = {
-      conservative: [240000,240000,240000,240000],
-      moderate: [240000,240000,300000,300000],
-      strong: [240000,300000,350000,350000],
-      aggressive: [240000,350000,400000,400000]
+    const companyABases = [150000, 220000, 220000, 280000];
+    const companyB = {
+      conservative: [150000,150000,150000,150000],
+      moderate: [150000,150000,200000,200000],
+      strong: [150000,200000,250000,250000],
+      aggressive: [150000,250000,300000,300000]
     };
     function accumulate(bases) {
       let portfolio = investedStart;
@@ -123,8 +123,8 @@
       }
       return { portfolio, rows };
     }
-    return { investedStart, snap: accumulate(snapBases), straiker: Object.fromEntries(Object.entries(straiker).map(([key, bases]) => [key, accumulate(bases)])) };
+    return { investedStart, companyA: accumulate(companyABases), companyB: Object.fromEntries(Object.entries(companyB).map(([key, bases]) => [key, accumulate(bases)])) };
   }
 
-  return { FEDERAL_2026, CALIFORNIA_2026, FEDERAL_STANDARD, CA_STANDARD, SDI_RATE, progressiveTax, wageTax, takeHome, annualSavings, vestedFraction, equityValue, multiGrantValue, futureValue, serialWealth, snapStraikerScenario };
+  return { FEDERAL_2026, CALIFORNIA_2026, FEDERAL_STANDARD, CA_STANDARD, SDI_RATE, progressiveTax, wageTax, takeHome, annualSavings, vestedFraction, equityValue, multiGrantValue, futureValue, serialWealth, exampleCareerScenario };
 });
