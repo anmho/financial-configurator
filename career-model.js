@@ -105,7 +105,7 @@
 
   function exampleCareerScenario({ years = 4, returnRate = 0.07, spending = 60000, initialLiquid = 25000, upfront = 0, reserve = 10000, retirement401k = 24500 } = {}) {
     const investedStart = Math.max(0, initialLiquid - upfront - reserve);
-    const companyABases = [150000, 220000, 220000, 280000];
+    const companyABases = [190000, 450000, 450000, 675000];
     const companyB = {
       conservative: [150000,150000,150000,150000],
       moderate: [150000,150000,200000,200000],

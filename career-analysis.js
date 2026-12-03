@@ -303,6 +303,7 @@
     const rows=[
       ["Company / role","Level","Total compensation USD","Base USD","Annualized equity USD","Bonus USD","Sample / interpretation","Source"],
       ["US broad market ML Engineer","All","288000","","","","1000+ reports; median", "https://www.levels.fyi/t/software-engineer/title/machine-learning-engineer"],
+      ["Company A Software Engineer","L3-L6","199000 / 383000 / 550000 / 748000","","","","Level TC medians include annualized equity and bonus; not an individual offer", "https://www.levels.fyi/companies/snap/salaries/software-engineer"],
       ["Google ML Engineer","L3","208000","157000","38500","11900","Entry-level comparator", "https://www.levels.fyi/companies/google/salaries/software-engineer/title/machine-learning-engineer"],
       ["Google ML Engineer","L4","316000","189000","107000","19300","Mid-level comparator", "https://www.levels.fyi/companies/google/salaries/software-engineer/title/machine-learning-engineer"],
       ["Google ML Engineer","L5","445000","216000","194000","35300","Senior comparator", "https://www.levels.fyi/companies/google/salaries/software-engineer/title/machine-learning-engineer"],
